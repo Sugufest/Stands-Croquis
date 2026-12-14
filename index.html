@@ -291,7 +291,7 @@
       </div>
 
       <button class="btn-submit" id="reserveBtn" disabled onclick="submitReservation()">
-        Guardar Solicitud y Apartar por WhatsApp
+        Apartar Lugar y Enviar por WhatsApp
       </button>
       <div class="status-note" id="saveStatus"></div>
     </div>
@@ -300,11 +300,11 @@
 
 <script>
   // =========================================================
-  // CONFIGURACIÓN
+  // CONFIGURACIÓN LISTA
   // =========================================================
   const GOOGLE_SHEET_CSV_URL = "PEGA_AQUI_TU_ENLACE_CSV_DE_GOOGLE_SHEETS";
   const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-K7bMnOEdQoPi7c_sL2WQDOsMDTFS68ozAiAoMuK4s9WWfskZ5GxcVrdgT1CBxNfquw/exec";
-  const WHATSAPP_NUMBER = "584120000000";
+  const WHATSAPP_NUMBER = "584248616133";
   // =========================================================
 
   const ZONES = [
@@ -590,8 +590,21 @@
 
     const placesText = selectedSlots.map(code => `${standsStatus[code].label} (${code})`).join(" + ");
 
+    selectedSlots.forEach(code => {
+      if (standsStatus[code]) {
+        standsStatus[code].status = "Apartado";
+        standsStatus[code].brand = brand;
+        standsStatus[code].logo = logoUrl;
+      }
+    });
+    const slotsToSend = [...selectedSlots];
+    anchorSlot = null;
+    selectedSlots = [];
+    updateSelectionUI();
+    renderMap();
+
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Guardando solicitud en tu hoja de control...";
+      statusEl.textContent = "Registrando apartado automático en el mapa...";
       try {
         await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: "POST",
@@ -599,7 +612,8 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             zone: currentZone.name,
-            codes: selectedSlots.join(" + "),
+            codes: slotsToSend.join(" + "),
+            codesArray: slotsToSend,
             places: placesText,
             mode: modeText,
             brand: brand,
@@ -608,24 +622,24 @@
             logo: logoUrl
           })
         });
-        statusEl.textContent = "Solicitud registrada. Abriendo WhatsApp...";
+        statusEl.textContent = "Lugar marcado como Apartado. Abriendo WhatsApp...";
       } catch (err) {
-        statusEl.textContent = "No se pudo guardar en hoja automáticamente; abriendo WhatsApp...";
+        statusEl.textContent = "Abriendo WhatsApp...";
       }
     }
 
-    let msg = `¡Hola! Quiero apartar un lugar en el evento:\n\n` +
-              `🏕️ *Toldo / Zona:* ${currentZone.name}\n` +
-              `📍 *Cuadro(s):* ${placesText}\n` +
-              `🧩 *Modalidad:* ${modeText}\n` +
-              `🏷️ *Marca / Stand:* ${brand}\n` +
-              `📦 *Rubro:* ${cat}\n` +
-              `📱 *Contacto:* ${contact}`;
+    let msg = `Hola! Quiero apartar un lugar en el evento:\n\n` +
+              `- *Toldo / Zona:* ${currentZone.name}\n` +
+              `- *Cuadro(s):* ${placesText}\n` +
+              `- *Modalidad:* ${modeText}\n` +
+              `- *Marca / Stand:* ${brand}\n` +
+              `- *Rubro:* ${cat}\n` +
+              `- *Contacto:* ${contact}`;
     if (logoUrl) {
-      msg += `\n🖼️ *Logo:* ${logoUrl}`;
+      msg += `\n- *Logo:* ${logoUrl}`;
     }
 
-    const url = `https://wa.me/${+584248616133}?text=${encodeURIComponent(msg)}`;
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank");
   }
 
