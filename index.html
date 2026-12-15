@@ -63,7 +63,7 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.06);
     }
     .payment-card {
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto;
     }
     .card h2 { margin: 0 0 12px; font-size: 1.15rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
@@ -245,14 +245,52 @@
       text-align: center;
       font-size: 0.92rem;
     }
-    .info-box {
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      color: #1e1b4b;
-      padding: 10px 12px;
-      border-radius: 8px;
+    .bank-box {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      padding: 12px;
+      border-radius: 10px;
       font-size: 0.86rem;
       margin-bottom: 14px;
+      line-height: 1.45;
+    }
+    .bank-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .btn-copy {
+      padding: 5px 10px;
+      border: 1px solid #2563eb;
+      background: white;
+      color: #1d4ed8;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pct-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .pct-btn {
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .pct-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
     }
     .btn-submit {
       width: 100%;
@@ -367,9 +405,8 @@
   <section id="viewPayment" class="view-section">
     <div class="card payment-card">
       <h2>Reportar Pago de Alquiler de Stand</h2>
-      <div class="info-box">
-        Registra tu abono o pago total del stand. El monto se guardará en el sistema y se abrirá WhatsApp para enviar el comprobante.
-      </div>
+
+      <div class="bank-box" id="bankDetailsBox"></div>
 
       <div class="form-group">
         <label for="payBrandInput">Nombre de tu Stand / Marca *</label>
@@ -378,18 +415,33 @@
       </div>
 
       <div class="form-group">
-        <label for="payInstallment">¿Qué pago estás realizando? *</label>
+        <label for="payTotalImport">Importe total de tu stand (en $) *</label>
+        <input type="number" id="payTotalImport" step="0.01" min="0" value="40" oninput="recalcFromPercentage()">
+      </div>
+
+      <div class="form-group">
+        <label>Porcentaje que estás pagando *</label>
+        <div class="pct-row">
+          <button type="button" class="pct-btn" data-pct="25" onclick="selectPercentage(25)">25%</button>
+          <button type="button" class="pct-btn active" data-pct="50" onclick="selectPercentage(50)">50%</button>
+          <button type="button" class="pct-btn" data-pct="80" onclick="selectPercentage(80)">80%</button>
+          <button type="button" class="pct-btn" data-pct="100" onclick="selectPercentage(100)">100%</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="payInstallment">¿En qué parte del cronograma va este pago? *</label>
         <select id="payInstallment">
-          <option value="PAGO 1">Pago 1 (Inicial / Abono 1)</option>
-          <option value="PAGO 2">Pago 2 (Abono 2)</option>
-          <option value="PAGO 3">Pago 3 (Abono 3)</option>
-          <option value="PAGO 4">Pago 4 (Abono 4 / Liquidación)</option>
+          <option value="PAGO 1">PAGO 1</option>
+          <option value="PAGO 2">PAGO 2</option>
+          <option value="PAGO 3">PAGO 3</option>
+          <option value="PAGO 4">PAGO 4</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="payAmount">Monto pagado (en $) *</label>
-        <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 25">
+        <label for="payAmount">Monto a pagar (en $) *</label>
+        <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 20">
       </div>
 
       <div class="form-group">
@@ -397,14 +449,22 @@
         <select id="payMethod">
           <option value="Pago Móvil">Pago Móvil</option>
           <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-          <option value="Efectivo ($)">Efectivo ($)</option>
-          <option value="Zelle / Binance / Otro">Zelle / Binance / Otro</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="payReference">Número de referencia o enlace del capture *</label>
-        <input type="text" id="payReference" placeholder="Ej. Ref. 849201 o link del comprobante">
+        <label for="payReference">Número de referencia *</label>
+        <input type="text" id="payReference" placeholder="Ej. 00849201">
+      </div>
+
+      <div class="form-group">
+        <label for="payCaptureFile">Capture del pago (imagen) o enlace del comprobante</label>
+        <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
+        <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de tu capture (Imgur / Drive)">
+        <div class="logo-preview-row">
+          <img id="capturePreviewImg" alt="Vista previa del capture">
+          <span id="captureStatusText">Puedes subir tu capture aquí y luego adjuntarlo también en WhatsApp.</span>
+        </div>
       </div>
 
       <div class="form-group">
@@ -413,7 +473,7 @@
       </div>
 
       <button class="btn-submit" onclick="submitPaymentReport()">
-        Registrar Pago y Enviar Comprobante por WhatsApp
+        Registrar Pago y Enviar por WhatsApp
       </button>
       <div class="status-note" id="paySaveStatus"></div>
     </div>
@@ -427,6 +487,12 @@
   const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS9xMhSxjdN0MR9Z-DjWL7Un0CfnpfBl251NAvDVTe2fR0zYFUGXvnFjgnLFehZ7eNHx8Gv8ZkmBvLe/pub?gid=538464585&single=true&output=csv";
   const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-K7bMnOEdQoPi7c_sL2WQDOsMDTFS68ozAiAoMuK4s9WWfskZ5GxcVrdgT1CBxNfquw/exec";
   const WHATSAPP_NUMBER = "584248616133";
+
+  // DATOS PARA PAGAR (edita estos textos con los datos reales del evento)
+  const PAYMENT_INFO = {
+    pagoMovil: "Banco: [Tu Banco] | Teléfono: [04XX-XXXXXXX] | C.I./RIF: [V-XXXXXXXX]",
+    transferencia: "Banco: [Tu Banco] | Cuenta: [01XX-XXXX-XX-XXXXXXXXXX] | Titular: [Nombre Titular]"
+  };
   // =========================================================
 
   const TYPE_PRICES = {
@@ -486,12 +552,68 @@
   let currentZone = ZONES[1];
   let anchorSlot = null;
   let selectedSlots = [];
+  let selectedPercentage = 50;
+  let captureFileName = "";
+
+  function renderBankBox() {
+    document.getElementById("bankDetailsBox").innerHTML = `
+      <div class="bank-box-header">
+        <strong>Datos de Pago del Evento</strong>
+        <button type="button" class="btn-copy" onclick="copyBankDetails()">Copiar datos</button>
+      </div>
+      <div><strong>Pago Móvil:</strong> ${PAYMENT_INFO.pagoMovil}</div>
+      <div><strong>Transferencia:</strong> ${PAYMENT_INFO.transferencia}</div>
+    `;
+  }
+
+  function copyBankDetails() {
+    const text = `Pago Móvil: ${PAYMENT_INFO.pagoMovil}\nTransferencia: ${PAYMENT_INFO.transferencia}`;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Datos de pago copiados al portapapeles.");
+    });
+  }
+
+  function selectPercentage(pct) {
+    selectedPercentage = pct;
+    document.querySelectorAll(".pct-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.pct) === pct);
+    });
+    recalcFromPercentage();
+  }
+
+  function recalcFromPercentage() {
+    const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
+    const calculated = ((total * selectedPercentage) / 100).toFixed(2).replace(/\.00$/, "");
+    document.getElementById("payAmount").value = calculated;
+  }
+
+  function handleCaptureFile(input) {
+    const file = input.files && input.files[0];
+    const img = document.getElementById("capturePreviewImg");
+    const statusTxt = document.getElementById("captureStatusText");
+    if (!file) {
+      captureFileName = "";
+      img.style.display = "none";
+      return;
+    }
+    captureFileName = file.name;
+    const reader = new FileReader();
+    reader.onload = e => {
+      img.src = e.target.result;
+      img.style.display = "block";
+      statusTxt.textContent = `Archivo cargado: ${file.name}`;
+    };
+    reader.readAsDataURL(file);
+  }
 
   function switchView(viewName) {
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
+    if (viewName === "payment") {
+      recalcFromPercentage();
+    }
   }
 
   function isDoubleType(typeVal) {
@@ -613,10 +735,13 @@
   function handleTypeOrFurnitureChange() {
     const typeVal = document.getElementById("standTypeSelect").value;
     const isDouble = isDoubleType(typeVal);
+    const total = calculateTotalAmount();
     document.getElementById("modeHint").textContent = isDouble
       ? `${typeVal}: ocupa el cuadro que tocaste y su cuadro pegado (2 cuadros).`
       : `${typeVal}: ocupa solo el cuadro que tocaste (1 cuadro).`;
-    document.getElementById("totalPreview").textContent = `Importe estimado: $${calculateTotalAmount()}`;
+    document.getElementById("totalPreview").textContent = `Importe estimado: $${total}`;
+    document.getElementById("payTotalImport").value = total;
+    recalcFromPercentage();
 
     if (anchorSlot !== null) {
       applySelection(anchorSlot);
@@ -779,6 +904,9 @@
     updateSelectionUI();
     renderMap();
     refreshBrandSuggestions();
+    document.getElementById("payBrandInput").value = brand;
+    document.getElementById("payTotalImport").value = total;
+    recalcFromPercentage();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
       statusEl.textContent = "Registrando apartado automático en el mapa...";
@@ -828,10 +956,12 @@
 
   async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim();
+    const totalImport = document.getElementById("payTotalImport").value.trim();
     const installment = document.getElementById("payInstallment").value;
     const amount = document.getElementById("payAmount").value.trim();
     const method = document.getElementById("payMethod").value;
     const reference = document.getElementById("payReference").value.trim();
+    const captureLink = document.getElementById("payCaptureLink").value.trim() || captureFileName;
     const contact = document.getElementById("payContact").value.trim();
     const payStatusEl = document.getElementById("paySaveStatus");
 
@@ -851,9 +981,12 @@
             action: "payment",
             brand: brand,
             installment: installment,
+            percentage: `${selectedPercentage}%`,
+            totalAmount: totalImport,
             amount: amount,
             method: method,
             reference: reference,
+            captureLink: captureLink,
             contact: contact
           })
         });
@@ -863,19 +996,23 @@
       }
     }
 
-    const msg = `Hola! Reporto mi pago de alquiler de stand:\n\n` +
-                `- *Stand / Marca:* ${brand}\n` +
-                `- *Concepto:* ${installment}\n` +
-                `- *Monto pagado:* $${amount}\n` +
-                `- *Método:* ${method}\n` +
-                `- *Referencia:* ${reference}\n` +
-                `- *Contacto:* ${contact}\n\n` +
-                `(Adjunto el capture del pago por aquí)`;
+    let msg = `Hola! Reporto mi pago de alquiler de stand:\n\n` +
+              `- *Stand / Marca:* ${brand}\n` +
+              `- *Concepto:* ${installment} (${selectedPercentage}%)\n` +
+              `- *Monto pagado:* $${amount}\n` +
+              `- *Método:* ${method}\n` +
+              `- *Referencia:* ${reference}\n` +
+              `- *Contacto:* ${contact}`;
+    if (captureLink) {
+      msg += `\n- *Capture / Comprobante:* ${captureLink}`;
+    }
+    msg += `\n\n(Adjunto el capture del pago por aquí)`;
 
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank");
   }
 
+  renderBankBox();
   initDefaultData();
   renderTabs();
   renderMap();
