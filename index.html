@@ -426,11 +426,11 @@
           <input type="text" id="brandContact" placeholder="Ej. @tumarca / 0412-0000000">
         </div>
         <div class="form-group">
-          <label>Link directo de tu logo (opcional para mostrar en el croquis)</label>
-          <input type="url" id="brandLogoUrl" placeholder="https://i.imgur.com/tulogo.png" oninput="updateLogoPreview()">
+          <label for="brandLogoFile">Archivo de tu logo (opcional para mostrar en el croquis)</label>
+          <input type="file" id="brandLogoFile" accept="image/*" onchange="handleLogoFile(this)">
           <div class="logo-preview-row">
             <img id="logoPreviewImg" alt="Vista previa del logo">
-            <span id="logoPreviewText">Si pegas un enlace de imagen, verás aquí cómo quedará tu logo.</span>
+            <span id="logoPreviewText">Sube una imagen de tu logo para mostrarla en el croquis.</span>
           </div>
         </div>
 
@@ -637,9 +637,16 @@
   let anchorSlot = null;
   let selectedSlots = [];
   let selectedPercentage = 50;
+
+  let logoFileName = "";
+  let logoMimeType = "";
+  let logoBase64Data = "";
+  let logoPreviewDataUrl = "";
+
   let captureFileName = "";
   let captureMimeType = "";
   let captureBase64Data = "";
+
   let chosenStandSummary = {
     brand: "",
     place: "Sin seleccionar",
@@ -725,6 +732,33 @@
     const calculated = ((total * selectedPercentage) / 100).toFixed(2).replace(/\.00$/, "");
     document.getElementById("payAmount").value = calculated;
     updatePaymentSummary();
+  }
+
+  function handleLogoFile(input) {
+    const file = input.files && input.files[0];
+    const img = document.getElementById("logoPreviewImg");
+    const txt = document.getElementById("logoPreviewText");
+    if (!file) {
+      logoFileName = "";
+      logoMimeType = "";
+      logoBase64Data = "";
+      logoPreviewDataUrl = "";
+      img.style.display = "none";
+      txt.textContent = "Sube una imagen de tu logo para mostrarla en el croquis.";
+      return;
+    }
+    logoFileName = file.name;
+    logoMimeType = file.type || "image/png";
+    const reader = new FileReader();
+    reader.onload = e => {
+      const result = String(e.target.result || "");
+      logoPreviewDataUrl = result;
+      img.src = result;
+      img.style.display = "block";
+      logoBase64Data = result.includes(",") ? result.split(",")[1] : "";
+      txt.textContent = `Logo seleccionado: ${file.name}`;
+    };
+    reader.readAsDataURL(file);
   }
 
   function handleCaptureFile(input) {
@@ -842,20 +876,6 @@
       refreshBrandSuggestions();
     } catch (e) {
       console.error("Error cargando Google Sheets:", e);
-    }
-  }
-
-  function updateLogoPreview() {
-    const url = document.getElementById("brandLogoUrl").value.trim();
-    const img = document.getElementById("logoPreviewImg");
-    const txt = document.getElementById("logoPreviewText");
-    if (url.startsWith("http")) {
-      img.src = url;
-      img.style.display = "block";
-      txt.textContent = "Vista previa cargada";
-    } else {
-      img.style.display = "none";
-      txt.textContent = "Si pegas un enlace de imagen, verás aquí cómo quedará tu logo.";
     }
   }
 
@@ -1026,7 +1046,6 @@
     const brand = document.getElementById("brandName").value.trim();
     const cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
-    const logoUrl = document.getElementById("brandLogoUrl").value.trim();
     const typeVal = document.getElementById("standTypeSelect").value;
     const furnVal = document.getElementById("furnitureSelect").value;
     const total = calculateTotalAmount();
@@ -1043,7 +1062,7 @@
       if (standsStatus[code]) {
         standsStatus[code].status = "Apartado";
         standsStatus[code].brand = brand;
-        standsStatus[code].logo = logoUrl;
+        standsStatus[code].logo = logoPreviewDataUrl;
       }
     });
     const slotsToSend = [...selectedSlots];
@@ -1064,7 +1083,7 @@
     recalcFromPercentage();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Guardando apartado...";
+      statusEl.textContent = "Subiendo logo y guardando apartado...";
       try {
         await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: "POST",
@@ -1083,7 +1102,9 @@
             brand: brand,
             category: cat,
             contact: contact,
-            logo: logoUrl
+            logoFileName: logoFileName,
+            logoMimeType: logoMimeType,
+            logoBase64: logoBase64Data
           })
         });
       } catch (err) {
