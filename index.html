@@ -52,8 +52,14 @@
       grid-template-columns: 1fr 1.15fr;
       gap: 20px;
     }
+    .payment-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
     @media (max-width: 820px) {
-      .grid-layout { grid-template-columns: 1fr; }
+      .grid-layout, .payment-layout { grid-template-columns: 1fr; }
     }
 
     .card {
@@ -61,10 +67,6 @@
       border-radius: 12px;
       padding: 18px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-    }
-    .payment-card {
-      max-width: 580px;
-      margin: 0 auto;
     }
     .card h2 { margin: 0 0 12px; font-size: 1.15rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
 
@@ -292,6 +294,49 @@
       color: white;
       border-color: var(--primary);
     }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.9rem;
+    }
+    .summary-row strong { color: #0f172a; }
+    .debt-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      text-align: center;
+    }
+    .debt-box.paid-full {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+    .debt-amount {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .btn-primary-action {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary-action:disabled { background: #9ca3af; cursor: not-allowed; }
+
     .btn-submit {
       width: 100%;
       padding: 12px;
@@ -318,7 +363,7 @@
 <div class="container">
   <header>
     <h1>Sugu Fest — Gestión de Stands</h1>
-    <p>Aparta tu ubicación en el croquis o reporta el pago de tu alquiler.</p>
+    <p>Elige tu stand en el croquis y reporta tu pago de alquiler.</p>
   </header>
 
   <nav class="main-nav">
@@ -394,8 +439,8 @@
           </div>
         </div>
 
-        <button class="btn-submit" id="reserveBtn" disabled onclick="submitReservation()">
-          Apartar Lugar y Enviar por WhatsApp
+        <button class="btn-primary-action" id="reserveBtn" disabled onclick="submitReservation()">
+          Apartar y Reportar Pago de Alquiler
         </button>
         <div class="status-note" id="saveStatus"></div>
       </div>
@@ -403,79 +448,110 @@
   </section>
 
   <section id="viewPayment" class="view-section">
-    <div class="card payment-card">
-      <h2>Reportar Pago de Alquiler de Stand</h2>
+    <div class="payment-layout">
+      <div class="card">
+        <h2>Reportar Pago de Alquiler de Stand</h2>
 
-      <div class="bank-box" id="bankDetailsBox"></div>
+        <div class="bank-box" id="bankDetailsBox"></div>
 
-      <div class="form-group">
-        <label for="payBrandInput">Nombre de tu Stand / Marca *</label>
-        <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Escribe o selecciona el nombre de tu stand">
-        <datalist id="registeredBrandsList"></datalist>
+        <div class="form-group">
+          <label for="payBrandInput">Nombre de tu Stand / Marca *</label>
+          <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Escribe o selecciona el nombre de tu stand" oninput="updatePaymentSummary()">
+          <datalist id="registeredBrandsList"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="payTotalImport">Monto total del stand (en $) *</label>
+          <input type="number" id="payTotalImport" step="0.01" min="0" value="40" oninput="recalcFromPercentage()">
+        </div>
+
+        <div class="form-group">
+          <label>Porcentaje que estás pagando *</label>
+          <div class="pct-row">
+            <button type="button" class="pct-btn" data-pct="25" onclick="selectPercentage(25)">25%</button>
+            <button type="button" class="pct-btn active" data-pct="50" onclick="selectPercentage(50)">50%</button>
+            <button type="button" class="pct-btn" data-pct="80" onclick="selectPercentage(80)">80%</button>
+            <button type="button" class="pct-btn" data-pct="100" onclick="selectPercentage(100)">100%</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="payInstallment">¿En qué parte del cronograma va este pago? *</label>
+          <select id="payInstallment">
+            <option value="PAGO 1">PAGO 1</option>
+            <option value="PAGO 2">PAGO 2</option>
+            <option value="PAGO 3">PAGO 3</option>
+            <option value="PAGO 4">PAGO 4</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="payAmount">Monto que vas a pagar ahora (en $) *</label>
+          <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 20" oninput="updatePaymentSummary()">
+        </div>
+
+        <div class="form-group">
+          <label for="payMethod">Método de pago *</label>
+          <select id="payMethod">
+            <option value="Pago Móvil">Pago Móvil</option>
+            <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="payReference">Número de referencia *</label>
+          <input type="text" id="payReference" placeholder="Ej. 00849201">
+        </div>
+
+        <div class="form-group">
+          <label for="payCaptureFile">Capture del pago (imagen) o enlace del comprobante</label>
+          <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
+          <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de tu capture (Imgur / Drive)">
+          <div class="logo-preview-row">
+            <img id="capturePreviewImg" alt="Vista previa del capture">
+            <span id="captureStatusText">Puedes subir tu capture aquí y luego adjuntarlo también en WhatsApp.</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="payContact">Instagram o teléfono de contacto *</label>
+          <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
+        </div>
+
+        <button class="btn-submit" onclick="submitPaymentReport()">
+          Enviar Pago y Reportar por WhatsApp
+        </button>
+        <div class="status-note" id="paySaveStatus"></div>
       </div>
 
-      <div class="form-group">
-        <label for="payTotalImport">Importe total de tu stand (en $) *</label>
-        <input type="number" id="payTotalImport" step="0.01" min="0" value="40" oninput="recalcFromPercentage()">
-      </div>
+      <div class="card">
+        <h2>Resumen de Tu Stand y Saldo</h2>
+        <div class="summary-row">
+          <span>Stand / Marca:</span>
+          <strong id="sumBrand">Por definir</strong>
+        </div>
+        <div class="summary-row">
+          <span>Ubicación elegida:</span>
+          <strong id="sumPlace">Sin seleccionar</strong>
+        </div>
+        <div class="summary-row">
+          <span>Tipo y mobiliario:</span>
+          <strong id="sumPackage">Basico + No</strong>
+        </div>
+        <div class="summary-row">
+          <span>Monto total:</span>
+          <strong id="sumTotal">$40.00</strong>
+        </div>
+        <div class="summary-row">
+          <span>Abono actual:</span>
+          <strong id="sumPaid">$20.00</strong>
+        </div>
 
-      <div class="form-group">
-        <label>Porcentaje que estás pagando *</label>
-        <div class="pct-row">
-          <button type="button" class="pct-btn" data-pct="25" onclick="selectPercentage(25)">25%</button>
-          <button type="button" class="pct-btn active" data-pct="50" onclick="selectPercentage(50)">50%</button>
-          <button type="button" class="pct-btn" data-pct="80" onclick="selectPercentage(80)">80%</button>
-          <button type="button" class="pct-btn" data-pct="100" onclick="selectPercentage(100)">100%</button>
+        <div class="debt-box" id="debtBox">
+          <div>Quedarías debiendo:</div>
+          <div class="debt-amount" id="sumRemaining">$20.00</div>
         </div>
       </div>
-
-      <div class="form-group">
-        <label for="payInstallment">¿En qué parte del cronograma va este pago? *</label>
-        <select id="payInstallment">
-          <option value="PAGO 1">PAGO 1</option>
-          <option value="PAGO 2">PAGO 2</option>
-          <option value="PAGO 3">PAGO 3</option>
-          <option value="PAGO 4">PAGO 4</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="payAmount">Monto a pagar (en $) *</label>
-        <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 20">
-      </div>
-
-      <div class="form-group">
-        <label for="payMethod">Método de pago *</label>
-        <select id="payMethod">
-          <option value="Pago Móvil">Pago Móvil</option>
-          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="payReference">Número de referencia *</label>
-        <input type="text" id="payReference" placeholder="Ej. 00849201">
-      </div>
-
-      <div class="form-group">
-        <label for="payCaptureFile">Capture del pago (imagen) o enlace del comprobante</label>
-        <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
-        <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de tu capture (Imgur / Drive)">
-        <div class="logo-preview-row">
-          <img id="capturePreviewImg" alt="Vista previa del capture">
-          <span id="captureStatusText">Puedes subir tu capture aquí y luego adjuntarlo también en WhatsApp.</span>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="payContact">Instagram o teléfono de contacto *</label>
-        <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
-      </div>
-
-      <button class="btn-submit" onclick="submitPaymentReport()">
-        Registrar Pago y Enviar por WhatsApp
-      </button>
-      <div class="status-note" id="paySaveStatus"></div>
     </div>
   </section>
 </div>
@@ -554,6 +630,41 @@
   let selectedSlots = [];
   let selectedPercentage = 50;
   let captureFileName = "";
+  let chosenStandSummary = {
+    brand: "",
+    place: "Sin seleccionar",
+    pkg: "Basico + No"
+  };
+
+  function formatMoney(val) {
+    const num = Number(val) || 0;
+    return `$${num.toFixed(2)}`;
+  }
+
+  function updatePaymentSummary() {
+    const brandInput = document.getElementById("payBrandInput").value.trim();
+    const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
+    const paid = parseFloat(document.getElementById("payAmount").value) || 0;
+    const remaining = Math.max(0, total - paid);
+
+    document.getElementById("sumBrand").textContent = brandInput || chosenStandSummary.brand || "Por definir";
+    document.getElementById("sumPlace").textContent = chosenStandSummary.place;
+    document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
+    document.getElementById("sumTotal").textContent = formatMoney(total);
+    document.getElementById("sumPaid").textContent = formatMoney(paid);
+
+    const debtBox = document.getElementById("debtBox");
+    const debtAmountEl = document.getElementById("sumRemaining");
+    debtAmountEl.textContent = formatMoney(remaining);
+
+    if (total > 0 && remaining <= 0) {
+      debtBox.classList.add("paid-full");
+      debtBox.firstElementChild.textContent = "¡Saldo cubierto por completo!";
+    } else {
+      debtBox.classList.remove("paid-full");
+      debtBox.firstElementChild.textContent = "Quedarías debiendo:";
+    }
+  }
 
   function renderBankBox() {
     document.getElementById("bankDetailsBox").innerHTML = `
@@ -585,6 +696,7 @@
     const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const calculated = ((total * selectedPercentage) / 100).toFixed(2).replace(/\.00$/, "");
     document.getElementById("payAmount").value = calculated;
+    updatePaymentSummary();
   }
 
   function handleCaptureFile(input) {
@@ -612,7 +724,7 @@
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
     if (viewName === "payment") {
-      recalcFromPercentage();
+      updatePaymentSummary();
     }
   }
 
@@ -740,8 +852,6 @@
       ? `${typeVal}: ocupa el cuadro que tocaste y su cuadro pegado (2 cuadros).`
       : `${typeVal}: ocupa solo el cuadro que tocaste (1 cuadro).`;
     document.getElementById("totalPreview").textContent = `Importe estimado: $${total}`;
-    document.getElementById("payTotalImport").value = total;
-    recalcFromPercentage();
 
     if (anchorSlot !== null) {
       applySelection(anchorSlot);
@@ -904,12 +1014,19 @@
     updateSelectionUI();
     renderMap();
     refreshBrandSuggestions();
+
+    chosenStandSummary = {
+      brand: brand,
+      place: `${currentZone.name} — ${placesText}`,
+      pkg: `${typeVal} + ${furnVal}`
+    };
     document.getElementById("payBrandInput").value = brand;
+    document.getElementById("payContact").value = contact;
     document.getElementById("payTotalImport").value = total;
     recalcFromPercentage();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Registrando apartado automático en el mapa...";
+      statusEl.textContent = "Guardando apartado...";
       try {
         await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: "POST",
@@ -931,34 +1048,21 @@
             logo: logoUrl
           })
         });
-        statusEl.textContent = "Lugar marcado como Apartado. Abriendo WhatsApp...";
       } catch (err) {
-        statusEl.textContent = "Abriendo WhatsApp...";
+        console.error(err);
       }
     }
 
-    let msg = `Hola! Quiero apartar un lugar en el evento:\n\n` +
-              `- *Toldo / Zona:* ${currentZone.name}\n` +
-              `- *Cuadro(s):* ${placesText}\n` +
-              `- *Tipo de stand:* ${typeVal}\n` +
-              `- *Mobiliario:* ${furnVal}\n` +
-              `- *Importe total:* $${total}\n` +
-              `- *Marca / Stand:* ${brand}\n` +
-              `- *Rubro:* ${cat}\n` +
-              `- *Contacto:* ${contact}`;
-    if (logoUrl) {
-      msg += `\n- *Logo:* ${logoUrl}`;
-    }
-
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-    window.open(url, "_blank");
+    statusEl.textContent = "";
+    switchView("payment");
   }
 
   async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim();
-    const totalImport = document.getElementById("payTotalImport").value.trim();
+    const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const installment = document.getElementById("payInstallment").value;
-    const amount = document.getElementById("payAmount").value.trim();
+    const amount = parseFloat(document.getElementById("payAmount").value) || 0;
+    const remaining = Math.max(0, totalImport - amount);
     const method = document.getElementById("payMethod").value;
     const reference = document.getElementById("payReference").value.trim();
     const captureLink = document.getElementById("payCaptureLink").value.trim() || captureFileName;
@@ -984,13 +1088,14 @@
             percentage: `${selectedPercentage}%`,
             totalAmount: totalImport,
             amount: amount,
+            remainingAmount: remaining,
             method: method,
             reference: reference,
             captureLink: captureLink,
             contact: contact
           })
         });
-        payStatusEl.textContent = "Pago registrado. Abriendo WhatsApp para adjuntar tu capture...";
+        payStatusEl.textContent = "Pago registrado. Abriendo WhatsApp...";
       } catch (err) {
         payStatusEl.textContent = "Abriendo WhatsApp...";
       }
@@ -998,8 +1103,11 @@
 
     let msg = `Hola! Reporto mi pago de alquiler de stand:\n\n` +
               `- *Stand / Marca:* ${brand}\n` +
+              `- *Ubicación:* ${chosenStandSummary.place}\n` +
               `- *Concepto:* ${installment} (${selectedPercentage}%)\n` +
-              `- *Monto pagado:* $${amount}\n` +
+              `- *Monto total:* ${formatMoney(totalImport)}\n` +
+              `- *Monto pagado:* ${formatMoney(amount)}\n` +
+              `- *Saldo restante:* ${formatMoney(remaining)}\n` +
               `- *Método:* ${method}\n` +
               `- *Referencia:* ${reference}\n` +
               `- *Contacto:* ${contact}`;
@@ -1018,6 +1126,7 @@
   renderMap();
   updateSelectionUI();
   handleTypeOrFurnitureChange();
+  updatePaymentSummary();
   loadSheetData();
 </script>
 </body>
