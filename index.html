@@ -184,6 +184,71 @@
       cursor: not-allowed;
     }
 
+    /* Vista previa de 1 toldo modelo (solo visual) */
+    .tent-preview-panel {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .tent-preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .tent-preview-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .tent-box.mini-preview {
+      max-width: 260px;
+      padding: 9px;
+      margin: 0 auto 10px;
+      border-width: 2px;
+    }
+    .tent-box.mini-preview .tent-grid {
+      gap: 6px;
+    }
+    .tent-box.mini-preview .tent-center {
+      font-size: 0.82rem;
+    }
+    .tent-box.mini-preview .booth-btn {
+      font-size: 0.62rem;
+      border-radius: 6px;
+    }
+    .tent-box.mini-preview .half-tag {
+      font-size: 0.52rem;
+    }
+    .tent-preview-status {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #fde68a;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .tent-preview-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #181c22;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .tent-preview-legend strong {
+      color: #ffffff;
+    }
+
     .twin-cell {
       aspect-ratio: 1 / 1;
       display: grid;
@@ -526,6 +591,24 @@
           </select>
         </div>
 
+        <!-- Vista previa de 1 toldo modelo (no afecta el mapa ni el flujo de pago) -->
+        <div class="tent-preview-panel">
+          <div class="tent-preview-header">
+            <span>Vista previa de toldo (ejemplo)</span>
+            <button type="button" class="btn-link-edit" onclick="resetDemoTent()">Reiniciar ejemplo</button>
+          </div>
+          <div class="tent-preview-sub" id="previewTentInstructions">
+            Toca un cuadro del toldo ejemplo para ver cómo se ubica el stand según el tipo elegido.
+          </div>
+          <div id="tentPreviewGridWrap"></div>
+          <div class="tent-preview-status" id="demoTentStatus">Ejemplo: toca un cuadro para visualizar.</div>
+          <div class="tent-preview-legend">
+            <div>• <strong>Arriba:</strong> Sup. Izq., Sup. Centro, Sup. Der.</div>
+            <div>• <strong>En medio:</strong> Izq. Medio y Der. Medio a los lados del centro del toldo.</div>
+            <div>• <strong>Abajo:</strong> Inf. Izq. e Inf. Der. (el cuadro central inferior no está disponible).</div>
+          </div>
+        </div>
+
         <div class="form-group">
           <label for="furnitureSelect">Mobiliario *</label>
           <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
@@ -574,4 +657,1184 @@
         <div class="form-group">
           <label for="payCaptureFile">Capture del pago (se sube a Google Drive) o enlace</label>
           <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
-          <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de
+          <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de tu capture (opcional)">
+          <div class="logo-preview-row">
+            <img id="capturePreviewImg" alt="Vista previa del capture">
+            <span id="captureStatusText">Al enviar, el capture se guardará en Google Drive y pasarás a elegir tu puesto.</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="payContact">Instagram o teléfono de contacto *</label>
+          <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
+        </div>
+
+        <button class="btn-submit" onclick="submitPaymentReport()">
+          Enviar Pago e Ir a Elegir Puesto
+        </button>
+        <div class="status-note" id="paySaveStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2>Resumen de Tu Stand y Saldo</h2>
+        <div class="summary-row">
+          <span>Stand / Marca:</span>
+          <strong id="sumBrand">Por definir</strong>
+        </div>
+        <div class="summary-row">
+          <span>Tipo y mobiliario:</span>
+          <strong id="sumPackage">Basico + No</strong>
+        </div>
+        <div class="summary-row">
+          <span>Ubicación elegida:</span>
+          <strong id="sumPlace">Por elegir en el siguiente paso</strong>
+        </div>
+        <div class="summary-row">
+          <span>Monto total:</span>
+          <strong id="sumTotal">$40.00</strong>
+        </div>
+        <div class="summary-row">
+          <span>Abono actual:</span>
+          <strong id="sumPaid">$20.00</strong>
+        </div>
+
+        <div class="debt-box" id="debtBox">
+          <div>Quedarías debiendo:</div>
+          <div class="debt-amount" id="sumRemaining">$20.00</div>
+        </div>
+
+        <div class="extra-chairs-note">
+          <strong>¿Necesitas sillas extras?</strong> Avísanos por nuestro WhatsApp
+          <a href="https://wa.me/584248616133" target="_blank" rel="noopener">+58 424-8616133</a>
+          para coordinarlas.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viewMap" class="view-section">
+    <div class="grid-layout">
+      <div class="card">
+        <h2>1. Croquis General</h2>
+        <img src="croquis.png" alt="Croquis del evento" class="croquis-img">
+      </div>
+
+      <div class="card">
+        <h2>2. Toca tu Cuadro en el Mapa</h2>
+
+        <div class="legend">
+          <span><i class="dot" style="background: var(--free);"></i> Libre</span>
+          <span><i class="dot" style="background: var(--selected);"></i> Tu selección</span>
+          <span><i class="dot" style="background: var(--occupied);"></i> Apartado / Ocupado</span>
+          <span><i class="dot" style="background: var(--disabled-slot);"></i> No disponible</span>
+        </div>
+
+        <div class="zone-tabs" id="zoneTabs"></div>
+        <div id="mapContainer"></div>
+
+        <div class="map-selection-summary">
+          <div class="map-selection-summary-title">
+            <span>Resumen de tu selección</span>
+            <button type="button" class="btn-link-edit" onclick="switchView('payment')">Cambiar tipo / mobiliario</button>
+          </div>
+          <div class="map-summary-line">
+            <span>Modalidad elegida:</span>
+            <strong id="mapSumType">Basico (1 cuadro - $40)</strong>
+          </div>
+          <div class="map-summary-line">
+            <span>Mobiliario:</span>
+            <strong id="mapSumFurniture">No ($0)</strong>
+          </div>
+          <div class="map-summary-line">
+            <span>Importe total:</span>
+            <strong id="mapSumTotal">$40.00</strong>
+          </div>
+          <div class="map-summary-hint" id="modeHint">
+            Basico (1 cuadro): toca el cuadro libre que deseas ocupar.
+          </div>
+        </div>
+
+        <div class="selected-banner" id="selectedInfo">
+          Toca un cuadro verde en el mapa para comenzar
+        </div>
+
+        <div class="form-group">
+          <label>Nombre de tu Marca / Stand *</label>
+          <input type="text" id="brandName" placeholder="Ej. Kuro Store">
+        </div>
+        <div class="form-group">
+          <label>Rubro / ¿Qué vendes? *</label>
+          <input type="text" id="brandCategory" placeholder="Ej. Figuras, accesorios, comida...">
+        </div>
+        <div class="form-group">
+          <label>Instagram o teléfono de contacto *</label>
+          <input type="text" id="brandContact" placeholder="Ej. @tumarca / 0412-0000000">
+        </div>
+        <div class="form-group">
+          <label for="brandLogoFile">Archivo de tu logo (opcional para mostrar en el croquis)</label>
+          <input type="file" id="brandLogoFile" accept="image/*" onchange="handleLogoFile(this)">
+          <div class="logo-preview-row">
+            <img id="logoPreviewImg" alt="Vista previa del logo">
+            <span id="logoPreviewText">Sube una imagen de tu logo para mostrarla en el croquis.</span>
+          </div>
+        </div>
+
+        <button class="btn-primary-action" id="reserveBtn" disabled onclick="submitReservation()">
+          Confirmar Puesto y Reportar por WhatsApp
+        </button>
+        <div class="status-note" id="saveStatus"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS9xMhSxjdN0MR9Z-DjWL7Un0CfnpfBl251NAvDVTe2fR0zYFUGXvnFjgnLFehZ7eNHx8Gv8ZkmBvLe/pub?gid=538464585&single=true&output=csv";
+  const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9SR1V4q43RaEHHslTkwgjuhDhaVj2uLUe1rcqUlKRBW2qSz0LE64yxx65aAldgOO50w/exec";
+  const WHATSAPP_NUMBER = "584248616133";
+  const DEFAULT_INSTALLMENT = "PAGO 1";
+
+  const PAYMENT_INFO = {
+    pagoMovil: "Banco: XXXXX | Teléfono: XXXXXXXXX | C.I./RIF: V-XXXXXXXX",
+    transferencia: "Banco: XXX | Cuenta: XX-XXXX-XX-XXXXXXXXXX | Titular: XXXX",
+    binance: "También hay pagos por Binance"
+  };
+
+  const TYPE_PRICES = {
+    "Basico": 40,
+    "Avanzado": 45,
+    "Basico (Comida)": 35,
+    "Avanzado (comida)": 40
+  };
+
+  const TYPE_LABELS = {
+    "Basico": "Basico (1 cuadro - $40)",
+    "Avanzado": "Avanzado (1.5 cuadros - $45)",
+    "Basico (Comida)": "Basico (Comida) (1 cuadro - $35)",
+    "Avanzado (comida)": "Avanzado (comida) (1.5 cuadros - $40)"
+  };
+
+  const FURNITURE_PRICES = {
+    "Paquete 1": 5,
+    "Paquete 2": 8,
+    "paquete 3": 50,
+    "Especial": 0,
+    "No": 0
+  };
+
+  const FURNITURE_LABELS = {
+    "No": "No ($0)",
+    "Paquete 1": "Paquete 1 ($5 - 1 mesa y 2 sillas)",
+    "Paquete 2": "Paquete 2 ($8 - 2 mesas y 3 sillas)",
+    "paquete 3": "paquete 3 (+$50)",
+    "Especial": "Especial ($0)"
+  };
+
+  const FURNITURE_DETAILS = {
+    "No": "sin mobiliario adicional",
+    "Paquete 1": "1 mesa y 2 sillas",
+    "Paquete 2": "2 mesas y 3 sillas",
+    "paquete 3": "paquete 3",
+    "Especial": "mobiliario especial"
+  };
+
+  const ZONES = [
+    { id: "COM", name: "Comida", type: "tent" },
+    { id: "C1", name: "Toldo 1", type: "tent" },
+    { id: "C2", name: "Toldo 2", type: "tent" },
+    { id: "C3", name: "Toldo 3", type: "tent" },
+    { id: "C4", name: "Toldo 4", type: "tent" },
+    { id: "C5", name: "Toldo 5", type: "tent" },
+    { id: "C6", name: "Toldo 6", type: "tent" },
+    { id: "C7", name: "Toldo 7", type: "tent" },
+    { id: "Z-A", name: "Zona A", type: "single" },
+    { id: "Z-B", name: "Zona B", type: "single" },
+    { id: "Z-C", name: "Zona C", type: "single" },
+    { id: "Z-D", name: "Zona D", type: "single" },
+    { id: "Z-E", name: "Zona E", type: "single" }
+  ];
+
+  const DISABLED_SLOTS = new Set([7]);
+
+  const POS_NAMES = {
+    1: "Sup. Izq.",
+    2: "Sup. Centro",
+    3: "Sup. Der.",
+    4: "Izq. Medio",
+    5: "Der. Medio",
+    6: "Inf. Izq.",
+    7: "Inf. Centro",
+    8: "Inf. Der."
+  };
+
+  const ADJACENT_SLOTS = {
+    1: [2, 4],
+    2: [1, 3],
+    3: [2, 5],
+    4: [1, 6],
+    5: [3, 8],
+    6: [4, 8],
+    8: [5, 6]
+  };
+
+  const HALF_STORAGE_KEY = "sugufest_twin_halves_v2";
+
+  let standsStatus = {};
+  let twinCells = {};
+  let currentZone = ZONES[1];
+  let mainSlot = null;
+  let halfSlot = null;
+  let selectedTwinHalf = null;
+  let selectedSlots = [];
+  let selectedPercentage = 50;
+
+  // Estado aislado exclusivo para la vista previa de 1 toldo modelo
+  let demoMainSlot = null;
+  let demoHalfSlot = null;
+
+  let logoFileName = "";
+  let logoMimeType = "";
+  let logoBase64Data = "";
+  let logoPreviewDataUrl = "";
+
+  let captureFileName = "";
+  let captureMimeType = "";
+  let captureBase64Data = "";
+
+  let lastPaymentReport = null;
+
+  let chosenStandSummary = {
+    brand: "",
+    place: "Por elegir en el siguiente paso",
+    pkg: "Basico + No",
+    standType: "Basico",
+    furniture: "No"
+  };
+
+  function loadSavedTwinCells() {
+    try {
+      const raw = localStorage.getItem(HALF_STORAGE_KEY);
+      if (raw) {
+        twinCells = JSON.parse(raw) || {};
+      }
+    } catch (e) {
+      twinCells = {};
+    }
+  }
+
+  function persistTwinCells() {
+    try {
+      localStorage.setItem(HALF_STORAGE_KEY, JSON.stringify(twinCells));
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function isFoodStandType(typeVal) {
+    return typeVal === "Basico (Comida)" || typeVal === "Avanzado (comida)";
+  }
+
+  function formatMoney(val) {
+    const num = Number(val) || 0;
+    return `$${num.toFixed(2)}`;
+  }
+
+  function updatePaymentSummary() {
+    const brandInput = document.getElementById("payBrandInput").value.trim();
+    const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
+    const paid = parseFloat(document.getElementById("payAmount").value) || 0;
+    const remaining = Math.max(0, total - paid);
+
+    document.getElementById("sumBrand").textContent = brandInput || chosenStandSummary.brand || "Por definir";
+    document.getElementById("sumPlace").textContent = chosenStandSummary.place;
+    document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
+    document.getElementById("sumTotal").textContent = formatMoney(total);
+    document.getElementById("sumPaid").textContent = formatMoney(paid);
+
+    const debtBox = document.getElementById("debtBox");
+    const debtAmountEl = document.getElementById("sumRemaining");
+    debtAmountEl.textContent = formatMoney(remaining);
+
+    if (total > 0 && remaining <= 0) {
+      debtBox.classList.add("paid-full");
+      debtBox.firstElementChild.textContent = "¡Saldo cubierto por completo!";
+    } else {
+      debtBox.classList.remove("paid-full");
+      debtBox.firstElementChild.textContent = "Quedarías debiendo:";
+    }
+  }
+
+  function renderBankBox() {
+    document.getElementById("bankDetailsBox").innerHTML = `
+      <div class="bank-box-header">
+        <strong>Datos de Pago</strong>
+        <button type="button" class="btn-copy" onclick="copyBankDetails()">Copiar datos</button>
+      </div>
+      <div><strong>Pago Móvil:</strong> ${PAYMENT_INFO.pagoMovil}</div>
+      <div><strong>Transferencia:</strong> ${PAYMENT_INFO.transferencia}</div>
+      <div style="margin-top: 6px;"><strong>${PAYMENT_INFO.binance}</strong></div>
+    `;
+  }
+
+  function copyBankDetails() {
+    const text = `Datos de Pago\n\nPago Móvil: ${PAYMENT_INFO.pagoMovil}\nTransferencia: ${PAYMENT_INFO.transferencia}\n\n${PAYMENT_INFO.binance}`;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Datos de pago copiados al portapapeles.");
+    });
+  }
+
+  function selectPercentage(pct) {
+    selectedPercentage = pct;
+    document.querySelectorAll(".pct-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.pct) === pct);
+    });
+    recalcFromPercentage();
+  }
+
+  function recalcFromPercentage() {
+    const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
+    const calculated = ((total * selectedPercentage) / 100).toFixed(2).replace(/\.00$/, "");
+    document.getElementById("payAmount").value = calculated;
+    updatePaymentSummary();
+  }
+
+  function handleLogoFile(input) {
+    const file = input.files && input.files[0];
+    const img = document.getElementById("logoPreviewImg");
+    const txt = document.getElementById("logoPreviewText");
+    if (!file) {
+      logoFileName = "";
+      logoMimeType = "";
+      logoBase64Data = "";
+      logoPreviewDataUrl = "";
+      img.style.display = "none";
+      txt.textContent = "Sube una imagen de tu logo para mostrarla en el croquis.";
+      return;
+    }
+    logoFileName = file.name;
+    logoMimeType = file.type || "image/png";
+    const reader = new FileReader();
+    reader.onload = e => {
+      const result = String(e.target.result || "");
+      logoPreviewDataUrl = result;
+      img.src = result;
+      img.style.display = "block";
+      logoBase64Data = result.includes(",") ? result.split(",")[1] : "";
+      txt.textContent = `Logo seleccionado: ${file.name}`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleCaptureFile(input) {
+    const file = input.files && input.files[0];
+    const img = document.getElementById("capturePreviewImg");
+    const statusTxt = document.getElementById("captureStatusText");
+    if (!file) {
+      captureFileName = "";
+      captureMimeType = "";
+      captureBase64Data = "";
+      img.style.display = "none";
+      return;
+    }
+    captureFileName = file.name;
+    captureMimeType = file.type || "image/png";
+    const reader = new FileReader();
+    reader.onload = e => {
+      const result = String(e.target.result || "");
+      img.src = result;
+      img.style.display = "block";
+      const base64Part = result.includes(",") ? result.split(",")[1] : "";
+      captureBase64Data = base64Part;
+      statusTxt.textContent = `Listo para subir a Drive: ${file.name}`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function switchView(viewName) {
+    document.getElementById("viewMap").classList.toggle("active", viewName === "map");
+    document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
+    document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
+    document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
+    if (viewName === "payment") {
+      renderDemoTent();
+      updatePaymentSummary();
+    } else if (viewName === "map") {
+      const typeVal = document.getElementById("standTypeSelect").value;
+      if (isFoodStandType(typeVal) && currentZone.id !== "COM") {
+        currentZone = ZONES[0];
+        clearSelection();
+        renderTabs();
+      }
+      renderMap();
+      updateSelectionUI();
+    }
+  }
+
+  function isHalfAndHalfType(typeVal) {
+    return typeVal === "Avanzado" || typeVal === "Avanzado (comida)";
+  }
+
+  function calculateTotalAmount() {
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const base = TYPE_PRICES[typeVal] || 0;
+    const extra = FURNITURE_PRICES[furnVal] || 0;
+    return base + extra;
+  }
+
+  function formatPackageLabel(typeVal, furnVal) {
+    const detail = FURNITURE_DETAILS[furnVal];
+    if (furnVal === "Paquete 1" || furnVal === "Paquete 2") {
+      return `${typeVal} + ${furnVal} (${detail})`;
+    }
+    return `${typeVal} + ${furnVal}`;
+  }
+
+  function resetDemoTent() {
+    demoMainSlot = null;
+    demoHalfSlot = null;
+    renderDemoTent();
+  }
+
+  function handleDemoSlotClick(slotNumber) {
+    if (DISABLED_SLOTS.has(slotNumber)) return;
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const isHalf = isHalfAndHalfType(typeVal);
+
+    if (!isHalf) {
+      demoMainSlot = (demoMainSlot === slotNumber) ? null : slotNumber;
+      demoHalfSlot = null;
+      renderDemoTent();
+      return;
+    }
+
+    if (demoMainSlot === null) {
+      demoMainSlot = slotNumber;
+      demoHalfSlot = null;
+      renderDemoTent();
+      return;
+    }
+
+    if (slotNumber === demoMainSlot) {
+      demoMainSlot = null;
+      demoHalfSlot = null;
+      renderDemoTent();
+      return;
+    }
+
+    if (demoHalfSlot === slotNumber) {
+      demoHalfSlot = null;
+      renderDemoTent();
+      return;
+    }
+
+    const neighbors = ADJACENT_SLOTS[demoMainSlot] || [];
+    if (!neighbors.includes(slotNumber)) {
+      demoMainSlot = slotNumber;
+      demoHalfSlot = null;
+      renderDemoTent();
+      return;
+    }
+
+    demoHalfSlot = slotNumber;
+    renderDemoTent();
+  }
+
+  function renderDemoTent() {
+    const wrap = document.getElementById("tentPreviewGridWrap");
+    const instEl = document.getElementById("previewTentInstructions");
+    const statusEl = document.getElementById("demoTentStatus");
+    if (!wrap) return;
+
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const isHalf = isHalfAndHalfType(typeVal);
+
+    if (!isHalf && demoHalfSlot !== null) {
+      demoHalfSlot = null;
+    }
+
+    instEl.textContent = isHalf
+      ? `${typeVal} (1.5 cuadros): toca un cuadro principal y luego un cuadro vecino para ver cómo queda el 1/2 cuadro extra.`
+      : `${typeVal} (1 cuadro): toca un cuadro para ver cómo queda tu stand de 1 cuadro.`;
+
+    const gridOrder = [1, 2, 3, 4, "CENTER", 5, 6, 7, 8];
+    const box = document.createElement("div");
+    box.className = "tent-box mini-preview";
+    const grid = document.createElement("div");
+    grid.className = "tent-grid";
+
+    gridOrder.forEach(item => {
+      if (item === "CENTER") {
+        const center = document.createElement("div");
+        center.className = "tent-center";
+        center.textContent = "Toldo";
+        grid.appendChild(center);
+      } else if (DISABLED_SLOTS.has(item)) {
+        const dis = document.createElement("button");
+        dis.type = "button";
+        dis.className = "booth-btn disabled-slot";
+        dis.disabled = true;
+        dis.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`;
+        grid.appendChild(dis);
+      } else {
+        const isMain = demoMainSlot === item;
+        const isHalfSel = demoHalfSlot === item;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "booth-btn " + ((isMain || isHalfSel) ? "selected" : "free");
+        if (isMain) {
+          btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">1 cuadro</small>`;
+        } else if (isHalfSel) {
+          btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">+1/2 cuadro</small>`;
+        } else {
+          btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">Libre</small>`;
+        }
+        btn.onclick = () => handleDemoSlotClick(item);
+        grid.appendChild(btn);
+      }
+    });
+
+    box.appendChild(grid);
+    wrap.innerHTML = "";
+    wrap.appendChild(box);
+
+    if (demoMainSlot === null) {
+      statusEl.textContent = "Ejemplo: toca un cuadro para visualizar.";
+    } else if (!isHalf) {
+      statusEl.textContent = `Ejemplo: 1 cuadro en ${POS_NAMES[demoMainSlot]}.`;
+    } else if (demoHalfSlot === null) {
+      statusEl.textContent = `Ejemplo: principal en ${POS_NAMES[demoMainSlot]} — toca un cuadro pegado para el 1/2 cuadro.`;
+    } else {
+      statusEl.textContent = `Ejemplo: ${POS_NAMES[demoMainSlot]} + 1/2 en ${POS_NAMES[demoHalfSlot]}.`;
+    }
+  }
+
+  function initDefaultData() {
+    ZONES.forEach(z => {
+      if (z.type === "tent") {
+        for (let i = 1; i <= 8; i++) {
+          if (DISABLED_SLOTS.has(i)) continue;
+          const code = `${z.id}-${i}`;
+          standsStatus[code] = {
+            id: code,
+            zone: z.name,
+            slot: i,
+            label: POS_NAMES[i],
+            status: "Libre",
+            brand: "",
+            logo: ""
+          };
+        }
+      } else {
+        standsStatus[z.id] = {
+          id: z.id,
+          zone: z.name,
+          slot: 1,
+          label: z.name,
+          status: "Libre",
+          brand: "",
+          logo: ""
+        };
+      }
+    });
+  }
+
+  function refreshBrandSuggestions() {
+    const datalist = document.getElementById("registeredBrandsList");
+    const uniqueBrands = new Set();
+    Object.values(standsStatus).forEach(st => {
+      if (st.brand && st.brand.trim() !== "") {
+        uniqueBrands.add(st.brand.trim());
+      }
+    });
+    Object.values(twinCells).forEach(cell => {
+      if (cell && cell.left && cell.left.brand) uniqueBrands.add(cell.left.brand.trim());
+      if (cell && cell.right && cell.right.brand) uniqueBrands.add(cell.right.brand.trim());
+    });
+    datalist.innerHTML = "";
+    uniqueBrands.forEach(b => {
+      const opt = document.createElement("option");
+      opt.value = b;
+      datalist.appendChild(opt);
+    });
+  }
+
+  async function loadSheetData() {
+    if (!GOOGLE_SHEET_CSV_URL.startsWith("http")) return;
+    try {
+      const res = await fetch(GOOGLE_SHEET_CSV_URL + "&t=" + Date.now());
+      const csv = await res.text();
+      const lines = csv.split(/\r?\n/).slice(1);
+      lines.forEach(line => {
+        if (!line.trim()) return;
+        const cols = line.split(",");
+        const id = cols[0] ? cols[0].trim() : "";
+        const status = cols[3] ? cols[3].trim() : "Libre";
+        const brand = cols[4] ? cols[4].trim() : "";
+        const logo = cols[5] ? cols[5].trim() : "";
+        if (standsStatus[id]) {
+          standsStatus[id].status = status;
+          standsStatus[id].brand = brand;
+          standsStatus[id].logo = logo;
+        }
+      });
+      renderMap();
+      refreshBrandSuggestions();
+    } catch (e) {
+      console.error("Error cargando Google Sheets:", e);
+    }
+  }
+
+  function renderTabs() {
+    const tabsEl = document.getElementById("zoneTabs");
+    tabsEl.innerHTML = "";
+    ZONES.forEach(z => {
+      const btn = document.createElement("button");
+      btn.className = "zone-btn" + (z.id === currentZone.id ? " active" : "");
+      btn.textContent = z.name;
+      btn.onclick = () => {
+        currentZone = z;
+        clearSelection();
+        updateSelectionUI();
+        renderTabs();
+        renderMap();
+      };
+      tabsEl.appendChild(btn);
+    });
+  }
+
+  function clearSelection() {
+    mainSlot = null;
+    halfSlot = null;
+    selectedTwinHalf = null;
+    selectedSlots = [];
+  }
+
+  function handleTypeOrFurnitureChange() {
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const isHalf = isHalfAndHalfType(typeVal);
+    const total = calculateTotalAmount();
+
+    document.getElementById("payTotalImport").value = total;
+    chosenStandSummary.standType = typeVal;
+    chosenStandSummary.furniture = furnVal;
+    chosenStandSummary.pkg = formatPackageLabel(typeVal, furnVal);
+    recalcFromPercentage();
+
+    document.getElementById("mapSumType").textContent = TYPE_LABELS[typeVal] || typeVal;
+    document.getElementById("mapSumFurniture").textContent = FURNITURE_LABELS[furnVal] || furnVal;
+    document.getElementById("mapSumTotal").textContent = formatMoney(total);
+    document.getElementById("modeHint").textContent = isHalf
+      ? `${typeVal} (1.5 cuadros): toca tu cuadro principal y luego toca un cuadro vecino para tu 1/2 cuadro extra.`
+      : `${typeVal} (1 cuadro): toca el cuadro libre que deseas ocupar.`;
+
+    if (!isHalf && halfSlot !== null) {
+      halfSlot = null;
+      if (mainSlot !== null && currentZone.type === "tent") {
+        selectedSlots = [`${currentZone.id}-${mainSlot}`];
+      }
+    }
+    updateSelectionUI();
+    renderMap();
+    renderDemoTent();
+  }
+
+  function isTaken(statusText) {
+    const s = (statusText || "").toLowerCase();
+    return s === "ocupado" || s === "apartado";
+  }
+
+  function handleTwinHalfClick(slotNumber, side) {
+    if (DISABLED_SLOTS.has(slotNumber)) return;
+    const code = `${currentZone.id}-${slotNumber}`;
+    const cell = twinCells[code];
+    if (!cell || !cell[side] || isTaken(cell[side].status)) return;
+
+    const key = `${slotNumber}:${side}`;
+    if (mainSlot === key) {
+      clearSelection();
+    } else {
+      mainSlot = key;
+      halfSlot = null;
+      selectedTwinHalf = { slotNumber, side, code };
+      selectedSlots = [code];
+    }
+    updateSelectionUI();
+    renderMap();
+  }
+
+  function handleSlotClick(slotNumber) {
+    if (DISABLED_SLOTS.has(slotNumber)) return;
+
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const isHalf = isHalfAndHalfType(typeVal);
+
+    if (currentZone.type !== "tent") {
+      if (isTaken(standsStatus[currentZone.id].status)) return;
+      if (mainSlot === currentZone.id) {
+        clearSelection();
+      } else {
+        mainSlot = currentZone.id;
+        halfSlot = null;
+        selectedTwinHalf = null;
+        selectedSlots = [currentZone.id];
+      }
+      updateSelectionUI();
+      renderMap();
+      return;
+    }
+
+    const clickedCode = `${currentZone.id}-${slotNumber}`;
+    if (isTaken(standsStatus[clickedCode].status)) return;
+
+    selectedTwinHalf = null;
+
+    if (!isHalf) {
+      if (mainSlot === slotNumber) {
+        clearSelection();
+      } else {
+        mainSlot = slotNumber;
+        halfSlot = null;
+        selectedSlots = [clickedCode];
+      }
+      updateSelectionUI();
+      renderMap();
+      return;
+    }
+
+    if (mainSlot === null || typeof mainSlot !== "number") {
+      mainSlot = slotNumber;
+      halfSlot = null;
+      selectedSlots = [clickedCode];
+      updateSelectionUI();
+      renderMap();
+      return;
+    }
+
+    if (slotNumber === mainSlot) {
+      clearSelection();
+      updateSelectionUI();
+      renderMap();
+      return;
+    }
+
+    if (halfSlot === slotNumber) {
+      halfSlot = null;
+      selectedSlots = [`${currentZone.id}-${mainSlot}`];
+      updateSelectionUI();
+      renderMap();
+      return;
+    }
+
+    const allowedNeighbors = ADJACENT_SLOTS[mainSlot] || [];
+    if (!allowedNeighbors.includes(slotNumber)) {
+      alert("Para la media extensión de 1.5 cuadros, toca un cuadro pegado (vecino) a tu cuadro principal o toca otro cuadro principal.");
+      return;
+    }
+
+    halfSlot = slotNumber;
+    selectedSlots = [`${currentZone.id}-${mainSlot}`, `${currentZone.id}-${halfSlot}`];
+    updateSelectionUI();
+    renderMap();
+  }
+
+  function getFormattedPlaceDescription() {
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const isHalf = isHalfAndHalfType(typeVal);
+
+    if (selectedTwinHalf) {
+      const sideText = selectedTwinHalf.side === "left" ? "Mitad Izquierda" : "Mitad Derecha";
+      return `${POS_NAMES[selectedTwinHalf.slotNumber]} (${selectedTwinHalf.code} — ${sideText})`;
+    }
+
+    if (currentZone.type !== "tent") {
+      return `${currentZone.name} (${currentZone.id})`;
+    }
+    if (mainSlot === null) return "Sin seleccionar";
+
+    const mainLabel = `${POS_NAMES[mainSlot]} (${currentZone.id}-${mainSlot})`;
+    if (!isHalf) {
+      return mainLabel;
+    }
+    if (halfSlot === null) {
+      return `${mainLabel} + [elige cuadro vecino para 1/2]`;
+    }
+    const halfLabel = `${POS_NAMES[halfSlot]} (${currentZone.id}-${halfSlot})`;
+    return `${mainLabel} + 1/2 en ${halfLabel} (2 cuadros en 1: rojo apartado y verde libre)`;
+  }
+
+  function updateSelectionUI() {
+    const banner = document.getElementById("selectedInfo");
+    const btn = document.getElementById("reserveBtn");
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const isHalf = isHalfAndHalfType(typeVal);
+    const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
+
+    if (selectedSlots.length === 0 || mainSlot === null) {
+      banner.textContent = "Toca un cuadro verde en el mapa para comenzar";
+      btn.disabled = true;
+      return;
+    }
+
+    if (!selectedTwinHalf && currentZone.type === "tent" && isHalf && halfSlot === null) {
+      banner.textContent = `${currentZone.name} — Principal: ${POS_NAMES[mainSlot]} | Ahora toca un cuadro vecino para el 1/2 cuadro extra`;
+      btn.disabled = true;
+      return;
+    }
+
+    const placeDesc = getFormattedPlaceDescription();
+    banner.textContent = `${currentZone.name} — ${placeDesc} | ${formatPackageLabel(typeVal, furnVal)} ($${total})`;
+    btn.disabled = false;
+  }
+
+  function buildBoothContent(stand, taken, isMain, isHalfSelection) {
+    if (taken) {
+      const logoHtml = stand.logo
+        ? `<img src="${stand.logo}" alt="${stand.brand || 'Logo'}" class="booth-logo" onerror="this.style.display='none'">`
+        : "";
+      const brandLabel = stand.brand ? stand.brand : "Apartado";
+      return `${logoHtml}<span class="booth-brand-name">${brandLabel}</span>`;
+    }
+    if (isMain) {
+      return `<span>${stand.label}</span><small class="half-tag">Principal</small>`;
+    }
+    if (isHalfSelection) {
+      return `<span>${stand.label}</span><small class="half-tag">+1/2 Cuadro</small>`;
+    }
+    return `<span>${stand.label}</span><small class="half-tag">Libre</small>`;
+  }
+
+  function renderTwinCell(slotNumber, stand, cellInfo) {
+    const twinWrap = document.createElement("div");
+    twinWrap.className = "twin-cell";
+
+    ["left", "right"].forEach(side => {
+      const part = cellInfo[side] || { status: "Libre", brand: "", logo: "" };
+      const partTaken = isTaken(part.status);
+      const isPartSelected = selectedTwinHalf && selectedTwinHalf.slotNumber === slotNumber && selectedTwinHalf.side === side;
+
+      const miniBtn = document.createElement("button");
+      miniBtn.type = "button";
+      miniBtn.className = "mini-box-btn " + (partTaken ? "occupied" : isPartSelected ? "selected" : "free");
+      miniBtn.title = partTaken
+        ? `${part.brand || "Apartado"} (1/2 de ${stand.label} - Apartado)`
+        : `1/2 de ${stand.label} - Libre para apartar`;
+
+      if (partTaken) {
+        const miniLogo = part.logo
+          ? `<img src="${part.logo}" alt="${part.brand || 'Logo'}" class="mini-logo" onerror="this.style.display='none'">`
+          : "";
+        miniBtn.innerHTML = `${miniLogo}<span class="mini-brand">${part.brand || "Apartado"}</span>`;
+      } else {
+        miniBtn.innerHTML = `<span>${isPartSelected ? "Elegido" : "Libre"}</span><small style="font-size:0.52rem;">1/2</small>`;
+        miniBtn.onclick = e => {
+          e.stopPropagation();
+          handleTwinHalfClick(slotNumber, side);
+        };
+      }
+
+      twinWrap.appendChild(miniBtn);
+    });
+
+    return twinWrap;
+  }
+
+  function renderMap() {
+    const container = document.getElementById("mapContainer");
+    container.innerHTML = "";
+
+    if (currentZone.type === "tent") {
+      const gridOrder = [1, 2, 3, 4, "CENTER", 5, 6, 7, 8];
+      const box = document.createElement("div");
+      box.className = "tent-box";
+      const grid = document.createElement("div");
+      grid.className = "tent-grid";
+
+      gridOrder.forEach(item => {
+        if (item === "CENTER") {
+          const center = document.createElement("div");
+          center.className = "tent-center";
+          center.textContent = currentZone.name;
+          grid.appendChild(center);
+        } else if (DISABLED_SLOTS.has(item)) {
+          const disabledBtn = document.createElement("button");
+          disabledBtn.type = "button";
+          disabledBtn.className = "booth-btn disabled-slot";
+          disabledBtn.disabled = true;
+          disabledBtn.title = "Espacio no disponible";
+          disabledBtn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`;
+          grid.appendChild(disabledBtn);
+        } else {
+          const code = `${currentZone.id}-${item}`;
+          const stand = standsStatus[code];
+          const taken = isTaken(stand.status);
+          const cellInfo = twinCells[code];
+          const isHalfSelection = halfSlot === item;
+
+          if (!taken && !isHalfSelection && cellInfo && (isTaken(cellInfo.left?.status) || isTaken(cellInfo.right?.status))) {
+            grid.appendChild(renderTwinCell(item, stand, cellInfo));
+            return;
+          }
+
+          const isMain = mainSlot === item;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "booth-btn " + (taken ? "occupied" : (isMain || isHalfSelection) ? "selected" : "free");
+          btn.title = taken ? `${stand.brand || "Apartado"} (${stand.label})` : `${stand.label} - Libre`;
+          btn.innerHTML = buildBoothContent(stand, taken, isMain, isHalfSelection);
+
+          if (!taken) {
+            btn.onclick = () => handleSlotClick(item);
+          }
+          grid.appendChild(btn);
+        }
+      });
+
+      box.appendChild(grid);
+      container.appendChild(box);
+    } else {
+      const wrap = document.createElement("div");
+      wrap.className = "single-zone-wrap";
+      const stand = standsStatus[currentZone.id];
+      const taken = isTaken(stand.status);
+      const isMain = mainSlot === currentZone.id;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "booth-btn " + (taken ? "occupied" : isMain ? "selected" : "free");
+      btn.innerHTML = buildBoothContent(stand, taken, isMain, false);
+
+      if (!taken) {
+        btn.onclick = () => handleSlotClick(1);
+      }
+      wrap.appendChild(btn);
+      container.appendChild(wrap);
+    }
+  }
+
+  async function submitPaymentReport() {
+    const brand = document.getElementById("payBrandInput").value.trim();
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
+    const installment = DEFAULT_INSTALLMENT;
+    const amount = parseFloat(document.getElementById("payAmount").value) || 0;
+    const remaining = Math.max(0, totalImport - amount);
+    const method = document.getElementById("payMethod").value;
+    const reference = document.getElementById("payReference").value.trim();
+    const manualLink = document.getElementById("payCaptureLink").value.trim();
+    const contact = document.getElementById("payContact").value.trim();
+    const payStatusEl = document.getElementById("paySaveStatus");
+
+    if (!brand || !amount || !reference || !contact) {
+      alert("Por favor completa todos los campos del pago (Stand, Monto, Referencia y Contacto).");
+      return;
+    }
+
+    lastPaymentReport = {
+      brand,
+      standType: typeVal,
+      furniture: furnVal,
+      totalImport,
+      installment,
+      percentage: `${selectedPercentage}%`,
+      amount,
+      remaining,
+      method,
+      reference,
+      manualLink,
+      contact
+    };
+
+    if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      payStatusEl.textContent = "Subiendo capture a Drive y registrando pago...";
+      try {
+        await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "payment",
+            brand: brand,
+            installment: installment,
+            percentage: `${selectedPercentage}%`,
+            standType: typeVal,
+            furniture: furnVal,
+            totalAmount: totalImport,
+            amount: amount,
+            remainingAmount: remaining,
+            method: method,
+            reference: reference,
+            captureLink: manualLink || captureFileName,
+            captureFileName: captureFileName,
+            captureMimeType: captureMimeType,
+            captureBase64: captureBase64Data,
+            contact: contact
+          })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.getElementById("brandName").value = brand;
+    document.getElementById("brandContact").value = contact;
+    chosenStandSummary.brand = brand;
+    chosenStandSummary.standType = typeVal;
+    chosenStandSummary.furniture = furnVal;
+    chosenStandSummary.pkg = formatPackageLabel(typeVal, furnVal);
+    updatePaymentSummary();
+
+    payStatusEl.textContent = "Pago registrado. Ahora elige tu puesto en el croquis...";
+    switchView("map");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function submitReservation() {
+    const brand = document.getElementById("brandName").value.trim();
+    const cat = document.getElementById("brandCategory").value.trim();
+    const contact = document.getElementById("brandContact").value.trim();
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
+    const statusEl = document.getElementById("saveStatus");
+
+    if (selectedSlots.length === 0 || !brand || !cat || !contact) {
+      alert("Por favor toca un cuadro libre, completa la selección y rellena todos tus datos.");
+      return;
+    }
+
+    const placesText = getFormattedPlaceDescription();
+    let mainCode = "";
+    let halfCode = "";
+
+    if (selectedTwinHalf) {
+      const targetCode = selectedTwinHalf.code;
+      if (!twinCells[targetCode]) {
+        twinCells[targetCode] = {
+          left: { status: "Libre", brand: "", logo: "" },
+          right: { status: "Libre", brand: "", logo: "" }
+        };
+      }
+      twinCells[targetCode][selectedTwinHalf.side] = {
+        status: "Apartado",
+        brand: brand,
+        logo: logoPreviewDataUrl
+      };
+      persistTwinCells();
+      mainCode = `${targetCode}-${selectedTwinHalf.side === "left" ? "1/2-IZQ" : "1/2-DER"}`;
+    } else {
+      mainCode = currentZone.type === "tent" ? `${currentZone.id}-${mainSlot}` : currentZone.id;
+      halfCode = (currentZone.type === "tent" && halfSlot !== null) ? `${currentZone.id}-${halfSlot}` : "";
+
+      if (standsStatus[mainCode]) {
+        standsStatus[mainCode].status = "Apartado";
+        standsStatus[mainCode].brand = brand;
+        standsStatus[mainCode].logo = logoPreviewDataUrl;
+      }
+      if (halfCode) {
+        twinCells[halfCode] = {
+          left: { status: "Apartado", brand: brand, logo: logoPreviewDataUrl },
+          right: { status: "Libre", brand: "", logo: "" }
+        };
+        persistTwinCells();
+      }
+    }
+
+    const slotsToSend = [mainCode];
+    clearSelection();
+    updateSelectionUI();
+    renderMap();
+    refreshBrandSuggestions();
+
+    chosenStandSummary = {
+      brand: brand,
+      place: `${currentZone.name} — ${placesText}`,
+      pkg: formatPackageLabel(typeVal, furnVal),
+      standType: typeVal,
+      furniture: furnVal
+    };
+    updatePaymentSummary();
+
+    if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      statusEl.textContent = "Subiendo logo y guardando apartado...";
+      try {
+        await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "reserve",
+            zone: currentZone.name,
+            codes: mainCode + (halfCode ? ` (+1/2 en ${halfCode})` : ""),
+            codesArray: slotsToSend,
+            mainCode: mainCode,
+            halfCode: halfCode,
+            places: placesText,
+            standType: typeVal,
+            furniture: furnVal,
+            totalAmount: total,
+            mode: `${formatPackageLabel(typeVal, furnVal)} ($${total})`,
+            brand: brand,
+            category: cat,
+            contact: contact,
+            logoFileName: logoFileName,
+            logoMimeType: logoMimeType,
+            logoBase64: logoBase64Data
+          })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    const payData = lastPaymentReport || {
+      brand,
+      totalImport: total,
+      installment: DEFAULT_INSTALLMENT,
+      percentage: `${selectedPercentage}%`,
+      amount: parseFloat(document.getElementById("payAmount").value) || 0,
+      remaining: Math.max(0, total - (parseFloat(document.getElementById("payAmount").value) || 0)),
+      method: document.getElementById("payMethod").value,
+      reference: document.getElementById("payReference").value.trim() || "Por confirmar",
+      manualLink: document.getElementById("payCaptureLink").value.trim(),
+      contact
+    };
+
+    let msg = `Hola! Reporto mi pago y selección de stand:\n\n` +
+              `- *Stand / Marca:* ${brand}\n` +
+              `- *Ubicación:* ${chosenStandSummary.place}\n` +
+              `- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n` +
+              `- *Concepto:* ${payData.installment} (${payData.percentage})\n` +
+              `- *Monto total:* ${formatMoney(payData.totalImport || total)}\n` +
+              `- *Monto pagado:* ${formatMoney(payData.amount)}\n` +
+              `- *Saldo restante:* ${formatMoney(payData.remaining)}\n` +
+              `- *Método:* ${payData.method}\n` +
+              `- *Referencia:* ${payData.reference}\n` +
+              `- *Contacto:* ${contact}`;
+    if (payData.manualLink) {
+      msg += `\n- *Capture / Enlace:* ${payData.manualLink}`;
+    } else if (captureFileName) {
+      msg += `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)`;
+    } else {
+      msg += `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
+    }
+
+    statusEl.textContent = "Listo. Abriendo WhatsApp...";
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank");
+  }
+
+  loadSavedTwinCells();
+  renderBankBox();
+  initDefaultData();
+  renderTabs();
+  renderMap();
+  handleTypeOrFurnitureChange();
+  updatePaymentSummary();
+  loadSheetData();
+</script>
+</body>
+</html>
