@@ -363,7 +363,7 @@
 <div class="container">
   <header>
     <h1>Sugu Fest — Gestión de Stands</h1>
-    <p>Elige tu stand en el croquis y reporta tu pago de alquiler.</p>
+    <p>Elige tu stand en el croquis y completa el reporte de pago de alquiler.</p>
   </header>
 
   <nav class="main-nav">
@@ -440,7 +440,7 @@
         </div>
 
         <button class="btn-primary-action" id="reserveBtn" disabled onclick="submitReservation()">
-          Apartar y Reportar Pago de Alquiler
+          Reportar pago de alquiler
         </button>
         <div class="status-note" id="saveStatus"></div>
       </div>
@@ -450,7 +450,7 @@
   <section id="viewPayment" class="view-section">
     <div class="payment-layout">
       <div class="card">
-        <h2>Reportar Pago de Alquiler de Stand</h2>
+        <h2>Reportar Pago de Alquiler de Stand (Obligatorio)</h2>
 
         <div class="bank-box" id="bankDetailsBox"></div>
 
@@ -1055,6 +1055,7 @@
 
     statusEl.textContent = "";
     switchView("payment");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function submitPaymentReport() {
