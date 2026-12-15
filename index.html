@@ -178,6 +178,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .half-tag {
+      font-size: 0.6rem;
+      font-weight: 600;
+      opacity: 0.92;
+      margin-top: 1px;
+    }
 
     .single-zone-wrap { text-align: center; padding: 18px 0; }
     .single-zone-wrap .booth-btn { width: 180px; height: 95px; margin: 0 auto; aspect-ratio: auto; font-size: 0.9rem; }
@@ -430,7 +436,7 @@
           </select>
 
           <div class="mode-hint" id="modeHint">
-            Básico: 1 cuadro. Avanzado: 1 cuadro y medio (toca tu cuadro principal y luego toca el cuadro vecino hacia donde va la media extensión).
+            Básico: 1 cuadro. Avanzado: 1 cuadro principal + 1/2 cuadro en un cuadro vecino (la otra mitad queda libre para otro stand).
           </div>
           <div class="total-preview" id="totalPreview">Importe estimado: $40</div>
         </div>
@@ -650,7 +656,6 @@
     8: "Inf. Der."
   };
 
-  // Vecinos adyacentes en el grid de 3x3 (excluyendo el centro y el puesto 7 no disponible)
   const ADJACENT_SLOTS = {
     1: [2, 4],
     2: [1, 3],
@@ -662,6 +667,8 @@
   };
 
   let standsStatus = {};
+  // Guarda marcas que ocupan 1/2 cuadro adicional en algún cuadro vecino para mostrarlo sin bloquear ese cuadro a otro stand
+  let halfExtensions = {};
   let currentZone = ZONES[1];
   let mainSlot = null;
   let halfSlot = null;
@@ -886,6 +893,11 @@
         uniqueBrands.add(st.brand.trim());
       }
     });
+    Object.values(halfExtensions).forEach(ext => {
+      if (ext && ext.brand && ext.brand.trim() !== "") {
+        uniqueBrands.add(ext.brand.trim());
+      }
+    });
     datalist.innerHTML = "";
     uniqueBrands.forEach(b => {
       const opt = document.createElement("option");
@@ -957,7 +969,7 @@
     const totalSuffix = (furnVal === "Paquete 1" || furnVal === "Paquete 2") ? ` (${furnDetail})` : "";
 
     document.getElementById("modeHint").textContent = isHalf
-      ? `${typeVal} (1.5 cuadros): toca tu cuadro principal y luego toca el cuadro adyacente hacia donde irá la media extensión.`
+      ? `${typeVal} (1.5 cuadros): toca tu cuadro principal y luego toca el cuadro vecino hacia donde irá la media extensión (la otra mitad queda libre para otro stand).`
       : `${typeVal} (1 cuadro): ocupa solo el cuadro que toques.`;
     document.getElementById("totalPreview").textContent = `Importe estimado: $${total}${totalSuffix}`;
 
@@ -1012,7 +1024,6 @@
       return;
     }
 
-    // Modo 1.5 cuadros (Avanzado / Avanzado comida)
     if (mainSlot === null) {
       mainSlot = slotNumber;
       halfSlot = null;
@@ -1063,10 +1074,10 @@
       return mainLabel;
     }
     if (halfSlot === null) {
-      return `${mainLabel} + [elige medio cuadro vecino]`;
+      return `${mainLabel} + [elige cuadro vecino para 1/2]`;
     }
     const halfLabel = `${POS_NAMES[halfSlot]} (${currentZone.id}-${halfSlot})`;
-    return `${mainLabel} + 1/2 en ${halfLabel}`;
+    return `${mainLabel} + 1/2 en ${halfLabel} (la otra mitad queda libre)`;
   }
 
   function updateSelectionUI() {
@@ -1094,7 +1105,7 @@
     btn.disabled = false;
   }
 
-  function buildBoothContent(stand, taken, isMain, isHalf) {
+  function buildBoothContent(stand, taken, isMain, isHalfSelection, extInfo) {
     if (taken) {
       const logoHtml = stand.logo
         ? `<img src="${stand.logo}" alt="${stand.brand || 'Logo'}" class="booth-logo" onerror="this.style.display='none'">`
@@ -1103,12 +1114,15 @@
       return `${logoHtml}<span class="booth-brand-name">${brandLabel}</span>`;
     }
     if (isMain) {
-      return `<span>${stand.label}</span><small style="font-weight:700;font-size:0.65rem;">Principal</small>`;
+      return `<span>${stand.label}</span><small class="half-tag">Principal</small>`;
     }
-    if (isHalf) {
-      return `<span>${stand.label}</span><small style="font-weight:700;font-size:0.65rem;">+1/2 Cuadro</small>`;
+    if (isHalfSelection) {
+      return `<span>${stand.label}</span><small class="half-tag">+1/2 Cuadro</small>`;
     }
-    return `<span>${stand.label}</span><small style="font-weight:400;font-size:0.66rem;">Libre</small>`;
+    if (extInfo && extInfo.brand) {
+      return `<span>${stand.label}</span><small class="half-tag">Libre (1/2: ${extInfo.brand})</small>`;
+    }
+    return `<span>${stand.label}</span><small class="half-tag">Libre</small>`;
   }
 
   function renderMap() {
@@ -1134,20 +1148,22 @@
           disabledBtn.className = "booth-btn disabled-slot";
           disabledBtn.disabled = true;
           disabledBtn.title = "Espacio no disponible";
-          disabledBtn.innerHTML = `<span>${POS_NAMES[item]}</span><small style="font-weight:400;font-size:0.64rem;">No disp.</small>`;
+          disabledBtn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`;
           grid.appendChild(disabledBtn);
         } else {
           const code = `${currentZone.id}-${item}`;
           const stand = standsStatus[code];
           const taken = isTaken(stand.status);
           const isMain = mainSlot === item;
-          const isHalf = halfSlot === item;
+          const isHalfSelection = halfSlot === item;
+          const extInfo = halfExtensions[code];
 
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "booth-btn " + (taken ? "occupied" : (isMain || isHalf) ? "selected" : "free");
-          btn.title = taken ? `${stand.brand || "Apartado"} (${stand.label})` : `${stand.label} - Libre`;
-          btn.innerHTML = buildBoothContent(stand, taken, isMain, isHalf);
+          btn.className = "booth-btn " + (taken ? "occupied" : (isMain || isHalfSelection) ? "selected" : "free");
+          const extNote = (!taken && extInfo && extInfo.brand) ? ` (1/2 usado por ${extInfo.brand}, libre para otro stand)` : "";
+          btn.title = taken ? `${stand.brand || "Apartado"} (${stand.label})` : `${stand.label} - Libre${extNote}`;
+          btn.innerHTML = buildBoothContent(stand, taken, isMain, isHalfSelection, extInfo);
 
           if (!taken) {
             btn.onclick = () => handleSlotClick(item);
@@ -1164,11 +1180,12 @@
       const stand = standsStatus[currentZone.id];
       const taken = isTaken(stand.status);
       const isMain = mainSlot === currentZone.id;
+      const extInfo = halfExtensions[currentZone.id];
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "booth-btn " + (taken ? "occupied" : isMain ? "selected" : "free");
-      btn.innerHTML = buildBoothContent(stand, taken, isMain, false);
+      btn.innerHTML = buildBoothContent(stand, taken, isMain, false, extInfo);
 
       if (!taken) {
         btn.onclick = () => handleSlotClick(1);
@@ -1193,16 +1210,23 @@
     }
 
     const placesText = getFormattedPlaceDescription();
+    const mainCode = currentZone.type === "tent" ? `${currentZone.id}-${mainSlot}` : currentZone.id;
+    const halfCode = (currentZone.type === "tent" && halfSlot !== null) ? `${currentZone.id}-${halfSlot}` : "";
 
-    selectedSlots.forEach(code => {
-      if (standsStatus[code]) {
-        standsStatus[code].status = "Apartado";
-        standsStatus[code].brand = brand;
-        standsStatus[code].logo = logoPreviewDataUrl;
-      }
-    });
+    // Solo se marca como Apartado el cuadro principal; la otra mitad queda Libre para otro stand
+    if (standsStatus[mainCode]) {
+      standsStatus[mainCode].status = "Apartado";
+      standsStatus[mainCode].brand = brand;
+      standsStatus[mainCode].logo = logoPreviewDataUrl;
+    }
+    if (halfCode) {
+      halfExtensions[halfCode] = {
+        brand: brand,
+        logo: logoPreviewDataUrl
+      };
+    }
 
-    const slotsToSend = [...selectedSlots];
+    const slotsToSend = [mainCode];
     clearSelection();
     updateSelectionUI();
     renderMap();
@@ -1230,8 +1254,10 @@
           body: JSON.stringify({
             action: "reserve",
             zone: currentZone.name,
-            codes: slotsToSend.join(" + "),
+            codes: mainCode + (halfCode ? ` (+1/2 en ${halfCode})` : ""),
             codesArray: slotsToSend,
+            mainCode: mainCode,
+            halfCode: halfCode,
             places: placesText,
             standType: typeVal,
             furniture: furnVal,
