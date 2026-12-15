@@ -495,6 +495,7 @@
           <select id="payMethod">
             <option value="Pago Móvil">Pago Móvil</option>
             <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+            <option value="Binance">Binance</option>
           </select>
         </div>
 
@@ -564,10 +565,11 @@
   const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-K7bMnOEdQoPi7c_sL2WQDOsMDTFS68ozAiAoMuK4s9WWfskZ5GxcVrdgT1CBxNfquw/exec";
   const WHATSAPP_NUMBER = "584248616133";
 
-  // DATOS PARA PAGAR (edita estos textos con los datos reales del evento)
+  // DATOS PARA PAGAR (se dejan con marcadores por ahora)
   const PAYMENT_INFO = {
-    pagoMovil: "Banco: [Tu Banco] | Teléfono: [04XX-XXXXXXX] | C.I./RIF: [V-XXXXXXXX]",
-    transferencia: "Banco: [Tu Banco] | Cuenta: [01XX-XXXX-XX-XXXXXXXXXX] | Titular: [Nombre Titular]"
+    pagoMovil: "Banco: XXXXX | Teléfono: XXXXXXXXX | C.I./RIF: V-XXXXXXXX",
+    transferencia: "Banco: XXX | Cuenta: XX-XXXX-XX-XXXXXXXXXX | Titular: XXXX",
+    binance: "También hay pagos por Binance"
   };
   // =========================================================
 
@@ -669,16 +671,17 @@
   function renderBankBox() {
     document.getElementById("bankDetailsBox").innerHTML = `
       <div class="bank-box-header">
-        <strong>Datos de Pago del Evento</strong>
+        <strong>Datos de Pago</strong>
         <button type="button" class="btn-copy" onclick="copyBankDetails()">Copiar datos</button>
       </div>
       <div><strong>Pago Móvil:</strong> ${PAYMENT_INFO.pagoMovil}</div>
       <div><strong>Transferencia:</strong> ${PAYMENT_INFO.transferencia}</div>
+      <div style="margin-top: 6px;"><strong>${PAYMENT_INFO.binance}</strong></div>
     `;
   }
 
   function copyBankDetails() {
-    const text = `Pago Móvil: ${PAYMENT_INFO.pagoMovil}\nTransferencia: ${PAYMENT_INFO.transferencia}`;
+    const text = `Datos de Pago\n\nPago Móvil: ${PAYMENT_INFO.pagoMovil}\nTransferencia: ${PAYMENT_INFO.transferencia}\n\n${PAYMENT_INFO.binance}`;
     navigator.clipboard.writeText(text).then(() => {
       alert("Datos de pago copiados al portapapeles.");
     });
