@@ -162,6 +162,62 @@
       cursor: not-allowed;
     }
 
+    /* Dos cuadros independientes dentro de un mismo espacio de cuadrícula */
+    .twin-cell {
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: transparent;
+      padding: 0;
+    }
+    .mini-box-btn {
+      height: 100%;
+      width: 100%;
+      border: none;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.62rem;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      text-align: center;
+      overflow: hidden;
+      transition: transform 0.1s;
+    }
+    .mini-box-btn.free { background: var(--free); }
+    .mini-box-btn.free:hover { background: var(--free-hover); transform: scale(1.03); }
+    .mini-box-btn.occupied {
+      background: #fee2e2;
+      color: #7f1d1d;
+      border: 2px solid var(--occupied);
+      cursor: not-allowed;
+    }
+    .mini-box-btn.selected {
+      background: var(--selected);
+      outline: 2px solid #92400e;
+    }
+    .mini-logo {
+      width: 20px;
+      height: 20px;
+      object-fit: cover;
+      border-radius: 4px;
+      margin-bottom: 2px;
+      background: white;
+    }
+    .mini-brand {
+      font-size: 0.58rem;
+      line-height: 1.05;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .booth-logo {
       width: 34px;
       height: 34px;
@@ -436,7 +492,7 @@
           </select>
 
           <div class="mode-hint" id="modeHint">
-            Básico: 1 cuadro. Avanzado: 1 cuadro principal + 1/2 cuadro en un cuadro vecino (la otra mitad queda libre para otro stand).
+            Básico: 1 cuadro. Avanzado: 1 cuadro principal + 1/2 cuadro vecino (se muestra como 2 cuadros independientes en 1: rojo apartado y verde libre).
           </div>
           <div class="total-preview" id="totalPreview">Importe estimado: $40</div>
         </div>
@@ -666,12 +722,16 @@
     8: [5, 6]
   };
 
+  const HALF_STORAGE_KEY = "sugufest_twin_halves_v2";
+
+  // Estructura: twinCells[code] = { left: { status, brand, logo }, right: { status, brand, logo } }
   let standsStatus = {};
-  // Guarda marcas que ocupan 1/2 cuadro adicional en algún cuadro vecino para mostrarlo sin bloquear ese cuadro a otro stand
-  let halfExtensions = {};
+  let twinCells = {};
   let currentZone = ZONES[1];
   let mainSlot = null;
   let halfSlot = null;
+  // Permite elegir una sub-mitad específica ("left" o "right") cuando un cuadro ya está partido en 2
+  let selectedTwinHalf = null;
   let selectedSlots = [];
   let selectedPercentage = 50;
 
@@ -691,6 +751,25 @@
     standType: "Basico",
     furniture: "No"
   };
+
+  function loadSavedTwinCells() {
+    try {
+      const raw = localStorage.getItem(HALF_STORAGE_KEY);
+      if (raw) {
+        twinCells = JSON.parse(raw) || {};
+      }
+    } catch (e) {
+      twinCells = {};
+    }
+  }
+
+  function persistTwinCells() {
+    try {
+      localStorage.setItem(HALF_STORAGE_KEY, JSON.stringify(twinCells));
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   function isFoodZone() {
     return currentZone && currentZone.id === "COM";
@@ -893,10 +972,9 @@
         uniqueBrands.add(st.brand.trim());
       }
     });
-    Object.values(halfExtensions).forEach(ext => {
-      if (ext && ext.brand && ext.brand.trim() !== "") {
-        uniqueBrands.add(ext.brand.trim());
-      }
+    Object.values(twinCells).forEach(cell => {
+      if (cell && cell.left && cell.left.brand) uniqueBrands.add(cell.left.brand.trim());
+      if (cell && cell.right && cell.right.brand) uniqueBrands.add(cell.right.brand.trim());
     });
     datalist.innerHTML = "";
     uniqueBrands.forEach(b => {
@@ -941,9 +1019,7 @@
       btn.textContent = z.name;
       btn.onclick = () => {
         currentZone = z;
-        mainSlot = null;
-        halfSlot = null;
-        selectedSlots = [];
+        clearSelection();
         syncStandTypeOptions();
         handleTypeOrFurnitureChange();
         updateSelectionUI();
@@ -957,6 +1033,7 @@
   function clearSelection() {
     mainSlot = null;
     halfSlot = null;
+    selectedTwinHalf = null;
     selectedSlots = [];
   }
 
@@ -969,7 +1046,7 @@
     const totalSuffix = (furnVal === "Paquete 1" || furnVal === "Paquete 2") ? ` (${furnDetail})` : "";
 
     document.getElementById("modeHint").textContent = isHalf
-      ? `${typeVal} (1.5 cuadros): toca tu cuadro principal y luego toca el cuadro vecino hacia donde irá la media extensión (la otra mitad queda libre para otro stand).`
+      ? `${typeVal} (1.5 cuadros): toca tu cuadro principal y luego toca el cuadro vecino para la media extensión (se verá como 2 cuadros independientes en 1: rojo apartado y verde libre).`
       : `${typeVal} (1 cuadro): ocupa solo el cuadro que toques.`;
     document.getElementById("totalPreview").textContent = `Importe estimado: $${total}${totalSuffix}`;
 
@@ -988,6 +1065,25 @@
     return s === "ocupado" || s === "apartado";
   }
 
+  function handleTwinHalfClick(slotNumber, side) {
+    if (DISABLED_SLOTS.has(slotNumber)) return;
+    const code = `${currentZone.id}-${slotNumber}`;
+    const cell = twinCells[code];
+    if (!cell || !cell[side] || isTaken(cell[side].status)) return;
+
+    const key = `${slotNumber}:${side}`;
+    if (mainSlot === key) {
+      clearSelection();
+    } else {
+      mainSlot = key;
+      halfSlot = null;
+      selectedTwinHalf = { slotNumber, side, code };
+      selectedSlots = [code];
+    }
+    updateSelectionUI();
+    renderMap();
+  }
+
   function handleSlotClick(slotNumber) {
     if (DISABLED_SLOTS.has(slotNumber)) return;
 
@@ -1001,6 +1097,7 @@
       } else {
         mainSlot = currentZone.id;
         halfSlot = null;
+        selectedTwinHalf = null;
         selectedSlots = [currentZone.id];
       }
       updateSelectionUI();
@@ -1010,6 +1107,8 @@
 
     const clickedCode = `${currentZone.id}-${slotNumber}`;
     if (isTaken(standsStatus[clickedCode].status)) return;
+
+    selectedTwinHalf = null;
 
     if (!isHalf) {
       if (mainSlot === slotNumber) {
@@ -1024,7 +1123,7 @@
       return;
     }
 
-    if (mainSlot === null) {
+    if (mainSlot === null || typeof mainSlot !== "number") {
       mainSlot = slotNumber;
       halfSlot = null;
       selectedSlots = [clickedCode];
@@ -1064,6 +1163,11 @@
     const typeVal = document.getElementById("standTypeSelect").value;
     const isHalf = isHalfAndHalfType(typeVal);
 
+    if (selectedTwinHalf) {
+      const sideText = selectedTwinHalf.side === "left" ? "Mitad Izquierda" : "Mitad Derecha";
+      return `${POS_NAMES[selectedTwinHalf.slotNumber]} (${selectedTwinHalf.code} — ${sideText})`;
+    }
+
     if (currentZone.type !== "tent") {
       return `${currentZone.name} (${currentZone.id})`;
     }
@@ -1077,7 +1181,7 @@
       return `${mainLabel} + [elige cuadro vecino para 1/2]`;
     }
     const halfLabel = `${POS_NAMES[halfSlot]} (${currentZone.id}-${halfSlot})`;
-    return `${mainLabel} + 1/2 en ${halfLabel} (la otra mitad queda libre)`;
+    return `${mainLabel} + 1/2 en ${halfLabel} (2 cuadros en 1: rojo apartado y verde libre)`;
   }
 
   function updateSelectionUI() {
@@ -1094,7 +1198,7 @@
       return;
     }
 
-    if (currentZone.type === "tent" && isHalf && halfSlot === null) {
+    if (!selectedTwinHalf && currentZone.type === "tent" && isHalf && halfSlot === null) {
       banner.textContent = `${currentZone.name} — Principal: ${POS_NAMES[mainSlot]} | Ahora toca un cuadro vecino para el 1/2 cuadro extra`;
       btn.disabled = true;
       return;
@@ -1105,7 +1209,7 @@
     btn.disabled = false;
   }
 
-  function buildBoothContent(stand, taken, isMain, isHalfSelection, extInfo) {
+  function buildBoothContent(stand, taken, isMain, isHalfSelection) {
     if (taken) {
       const logoHtml = stand.logo
         ? `<img src="${stand.logo}" alt="${stand.brand || 'Logo'}" class="booth-logo" onerror="this.style.display='none'">`
@@ -1119,10 +1223,42 @@
     if (isHalfSelection) {
       return `<span>${stand.label}</span><small class="half-tag">+1/2 Cuadro</small>`;
     }
-    if (extInfo && extInfo.brand) {
-      return `<span>${stand.label}</span><small class="half-tag">Libre (1/2: ${extInfo.brand})</small>`;
-    }
     return `<span>${stand.label}</span><small class="half-tag">Libre</small>`;
+  }
+
+  function renderTwinCell(slotNumber, stand, cellInfo) {
+    const twinWrap = document.createElement("div");
+    twinWrap.className = "twin-cell";
+
+    ["left", "right"].forEach(side => {
+      const part = cellInfo[side] || { status: "Libre", brand: "", logo: "" };
+      const partTaken = isTaken(part.status);
+      const isPartSelected = selectedTwinHalf && selectedTwinHalf.slotNumber === slotNumber && selectedTwinHalf.side === side;
+
+      const miniBtn = document.createElement("button");
+      miniBtn.type = "button";
+      miniBtn.className = "mini-box-btn " + (partTaken ? "occupied" : isPartSelected ? "selected" : "free");
+      miniBtn.title = partTaken
+        ? `${part.brand || "Apartado"} (1/2 de ${stand.label} - Apartado)`
+        : `1/2 de ${stand.label} - Libre para apartar`;
+
+      if (partTaken) {
+        const miniLogo = part.logo
+          ? `<img src="${part.logo}" alt="${part.brand || 'Logo'}" class="mini-logo" onerror="this.style.display='none'">`
+          : "";
+        miniBtn.innerHTML = `${miniLogo}<span class="mini-brand">${part.brand || "Apartado"}</span>`;
+      } else {
+        miniBtn.innerHTML = `<span>${isPartSelected ? "Elegido" : "Libre"}</span><small style="font-size:0.52rem;">1/2</small>`;
+        miniBtn.onclick = e => {
+          e.stopPropagation();
+          handleTwinHalfClick(slotNumber, side);
+        };
+      }
+
+      twinWrap.appendChild(miniBtn);
+    });
+
+    return twinWrap;
   }
 
   function renderMap() {
@@ -1154,16 +1290,21 @@
           const code = `${currentZone.id}-${item}`;
           const stand = standsStatus[code];
           const taken = isTaken(stand.status);
-          const isMain = mainSlot === item;
+          const cellInfo = twinCells[code];
           const isHalfSelection = halfSlot === item;
-          const extInfo = halfExtensions[code];
 
+          // Si este cuadro ya fue partido en 2 cuadros (uno rojo apartado y otro verde libre)
+          if (!taken && !isHalfSelection && cellInfo && (isTaken(cellInfo.left?.status) || isTaken(cellInfo.right?.status))) {
+            grid.appendChild(renderTwinCell(item, stand, cellInfo));
+            return;
+          }
+
+          const isMain = mainSlot === item;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "booth-btn " + (taken ? "occupied" : (isMain || isHalfSelection) ? "selected" : "free");
-          const extNote = (!taken && extInfo && extInfo.brand) ? ` (1/2 usado por ${extInfo.brand}, libre para otro stand)` : "";
-          btn.title = taken ? `${stand.brand || "Apartado"} (${stand.label})` : `${stand.label} - Libre${extNote}`;
-          btn.innerHTML = buildBoothContent(stand, taken, isMain, isHalfSelection, extInfo);
+          btn.title = taken ? `${stand.brand || "Apartado"} (${stand.label})` : `${stand.label} - Libre`;
+          btn.innerHTML = buildBoothContent(stand, taken, isMain, isHalfSelection);
 
           if (!taken) {
             btn.onclick = () => handleSlotClick(item);
@@ -1180,12 +1321,11 @@
       const stand = standsStatus[currentZone.id];
       const taken = isTaken(stand.status);
       const isMain = mainSlot === currentZone.id;
-      const extInfo = halfExtensions[currentZone.id];
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "booth-btn " + (taken ? "occupied" : isMain ? "selected" : "free");
-      btn.innerHTML = buildBoothContent(stand, taken, isMain, false, extInfo);
+      btn.innerHTML = buildBoothContent(stand, taken, isMain, false);
 
       if (!taken) {
         btn.onclick = () => handleSlotClick(1);
@@ -1210,20 +1350,40 @@
     }
 
     const placesText = getFormattedPlaceDescription();
-    const mainCode = currentZone.type === "tent" ? `${currentZone.id}-${mainSlot}` : currentZone.id;
-    const halfCode = (currentZone.type === "tent" && halfSlot !== null) ? `${currentZone.id}-${halfSlot}` : "";
+    let mainCode = "";
+    let halfCode = "";
 
-    // Solo se marca como Apartado el cuadro principal; la otra mitad queda Libre para otro stand
-    if (standsStatus[mainCode]) {
-      standsStatus[mainCode].status = "Apartado";
-      standsStatus[mainCode].brand = brand;
-      standsStatus[mainCode].logo = logoPreviewDataUrl;
-    }
-    if (halfCode) {
-      halfExtensions[halfCode] = {
+    if (selectedTwinHalf) {
+      const targetCode = selectedTwinHalf.code;
+      if (!twinCells[targetCode]) {
+        twinCells[targetCode] = {
+          left: { status: "Libre", brand: "", logo: "" },
+          right: { status: "Libre", brand: "", logo: "" }
+        };
+      }
+      twinCells[targetCode][selectedTwinHalf.side] = {
+        status: "Apartado",
         brand: brand,
         logo: logoPreviewDataUrl
       };
+      persistTwinCells();
+      mainCode = `${targetCode}-${selectedTwinHalf.side === "left" ? "1/2-IZQ" : "1/2-DER"}`;
+    } else {
+      mainCode = currentZone.type === "tent" ? `${currentZone.id}-${mainSlot}` : currentZone.id;
+      halfCode = (currentZone.type === "tent" && halfSlot !== null) ? `${currentZone.id}-${halfSlot}` : "";
+
+      if (standsStatus[mainCode]) {
+        standsStatus[mainCode].status = "Apartado";
+        standsStatus[mainCode].brand = brand;
+        standsStatus[mainCode].logo = logoPreviewDataUrl;
+      }
+      if (halfCode) {
+        twinCells[halfCode] = {
+          left: { status: "Apartado", brand: brand, logo: logoPreviewDataUrl },
+          right: { status: "Libre", brand: "", logo: "" }
+        };
+        persistTwinCells();
+      }
     }
 
     const slotsToSend = [mainCode];
@@ -1353,6 +1513,7 @@
     window.open(url, "_blank");
   }
 
+  loadSavedTwinCells();
   renderBankBox();
   initDefaultData();
   syncStandTypeOptions();
