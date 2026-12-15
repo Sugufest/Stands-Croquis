@@ -392,12 +392,7 @@
 
         <div class="mode-box" id="modeBox">
           <label for="standTypeSelect">Tipo de stand:</label>
-          <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()">
-            <option value="Basico">Basico (1 cuadro - $40)</option>
-            <option value="Avanzado">Avanzado (2 cuadros - $45)</option>
-            <option value="Basico (Comida)">Basico (Comida) (1 cuadro - $35)</option>
-            <option value="Avanzado (comida)">Avanzado (comida) (2 cuadros - $40)</option>
-          </select>
+          <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()"></select>
 
           <label for="furnitureSelect">Mobiliario:</label>
           <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
@@ -505,12 +500,12 @@
         </div>
 
         <div class="form-group">
-          <label for="payCaptureFile">Capture del pago (imagen) o enlace del comprobante</label>
+          <label for="payCaptureFile">Capture del pago (se sube a Google Drive) o enlace</label>
           <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
-          <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de tu capture (Imgur / Drive)">
+          <input type="text" id="payCaptureLink" style="margin-top: 6px;" placeholder="O pega aquí el enlace de tu capture (opcional)">
           <div class="logo-preview-row">
             <img id="capturePreviewImg" alt="Vista previa del capture">
-            <span id="captureStatusText">Puedes subir tu capture aquí y luego adjuntarlo también en WhatsApp.</span>
+            <span id="captureStatusText">Al enviar, el capture se guardará en Google Drive y se enviará por WhatsApp.</span>
           </div>
         </div>
 
@@ -580,6 +575,17 @@
     "Avanzado (comida)": 40
   };
 
+  const STAND_TYPE_OPTIONS = {
+    food: [
+      { value: "Basico (Comida)", label: "Basico (Comida) (1 cuadro - $35)" },
+      { value: "Avanzado (comida)", label: "Avanzado (comida) (2 cuadros - $40)" }
+    ],
+    standard: [
+      { value: "Basico", label: "Basico (1 cuadro - $40)" },
+      { value: "Avanzado", label: "Avanzado (2 cuadros - $45)" }
+    ]
+  };
+
   const FURNITURE_PRICES = {
     "Paquete 1": 5,
     "Paquete 2": 8,
@@ -632,11 +638,30 @@
   let selectedSlots = [];
   let selectedPercentage = 50;
   let captureFileName = "";
+  let captureMimeType = "";
+  let captureBase64Data = "";
   let chosenStandSummary = {
     brand: "",
     place: "Sin seleccionar",
     pkg: "Basico + No"
   };
+
+  function isFoodZone() {
+    return currentZone && currentZone.id === "COM";
+  }
+
+  function syncStandTypeOptions() {
+    const selectEl = document.getElementById("standTypeSelect");
+    const list = isFoodZone() ? STAND_TYPE_OPTIONS.food : STAND_TYPE_OPTIONS.standard;
+    selectEl.innerHTML = "";
+    list.forEach(item => {
+      const opt = document.createElement("option");
+      opt.value = item.value;
+      opt.textContent = item.label;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = list[0].value;
+  }
 
   function formatMoney(val) {
     const num = Number(val) || 0;
@@ -708,15 +733,21 @@
     const statusTxt = document.getElementById("captureStatusText");
     if (!file) {
       captureFileName = "";
+      captureMimeType = "";
+      captureBase64Data = "";
       img.style.display = "none";
       return;
     }
     captureFileName = file.name;
+    captureMimeType = file.type || "image/png";
     const reader = new FileReader();
     reader.onload = e => {
-      img.src = e.target.result;
+      const result = String(e.target.result || "");
+      img.src = result;
       img.style.display = "block";
-      statusTxt.textContent = `Archivo cargado: ${file.name}`;
+      const base64Part = result.includes(",") ? result.split(",")[1] : "";
+      captureBase64Data = base64Part;
+      statusTxt.textContent = `Listo para subir a Drive: ${file.name}`;
     };
     reader.readAsDataURL(file);
   }
@@ -839,6 +870,8 @@
         currentZone = z;
         anchorSlot = null;
         selectedSlots = [];
+        syncStandTypeOptions();
+        handleTypeOrFurnitureChange();
         updateSelectionUI();
         renderTabs();
         renderMap();
@@ -858,6 +891,8 @@
 
     if (anchorSlot !== null) {
       applySelection(anchorSlot);
+    } else {
+      updateSelectionUI();
     }
   }
 
@@ -1069,7 +1104,7 @@
     const remaining = Math.max(0, totalImport - amount);
     const method = document.getElementById("payMethod").value;
     const reference = document.getElementById("payReference").value.trim();
-    const captureLink = document.getElementById("payCaptureLink").value.trim() || captureFileName;
+    const manualLink = document.getElementById("payCaptureLink").value.trim();
     const contact = document.getElementById("payContact").value.trim();
     const payStatusEl = document.getElementById("paySaveStatus");
 
@@ -1079,7 +1114,7 @@
     }
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      payStatusEl.textContent = "Registrando pago en la hoja...";
+      payStatusEl.textContent = "Subiendo capture a Drive y registrando pago...";
       try {
         await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: "POST",
@@ -1095,7 +1130,10 @@
             remainingAmount: remaining,
             method: method,
             reference: reference,
-            captureLink: captureLink,
+            captureLink: manualLink || captureFileName,
+            captureFileName: captureFileName,
+            captureMimeType: captureMimeType,
+            captureBase64: captureBase64Data,
             contact: contact
           })
         });
@@ -1115,10 +1153,13 @@
               `- *Método:* ${method}\n` +
               `- *Referencia:* ${reference}\n` +
               `- *Contacto:* ${contact}`;
-    if (captureLink) {
-      msg += `\n- *Capture / Comprobante:* ${captureLink}`;
+    if (manualLink) {
+      msg += `\n- *Capture / Enlace:* ${manualLink}`;
+    } else if (captureFileName) {
+      msg += `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)`;
+    } else {
+      msg += `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
     }
-    msg += `\n\n(Adjunto el capture del pago por aquí)`;
 
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank");
@@ -1126,6 +1167,7 @@
 
   renderBankBox();
   initDefaultData();
+  syncStandTypeOptions();
   renderTabs();
   renderMap();
   updateSelectionUI();
