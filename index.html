@@ -471,16 +471,6 @@
         </div>
 
         <div class="form-group">
-          <label for="payInstallment">¿En qué parte del cronograma va este pago? *</label>
-          <select id="payInstallment">
-            <option value="PAGO 1">PAGO 1</option>
-            <option value="PAGO 2">PAGO 2</option>
-            <option value="PAGO 3">PAGO 3</option>
-            <option value="PAGO 4">PAGO 4</option>
-          </select>
-        </div>
-
-        <div class="form-group">
           <label for="payAmount">Monto que vas a pagar ahora (en $) *</label>
           <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 20" oninput="updatePaymentSummary()">
         </div>
@@ -559,6 +549,7 @@
   const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS9xMhSxjdN0MR9Z-DjWL7Un0CfnpfBl251NAvDVTe2fR0zYFUGXvnFjgnLFehZ7eNHx8Gv8ZkmBvLe/pub?gid=538464585&single=true&output=csv";
   const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-K7bMnOEdQoPi7c_sL2WQDOsMDTFS68ozAiAoMuK4s9WWfskZ5GxcVrdgT1CBxNfquw/exec";
   const WHATSAPP_NUMBER = "584248616133";
+  const DEFAULT_INSTALLMENT = "PAGO 1";
 
   // DATOS PARA PAGAR (se dejan con marcadores por ahora)
   const PAYMENT_INFO = {
@@ -1120,7 +1111,7 @@
   async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim();
     const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
-    const installment = document.getElementById("payInstallment").value;
+    const installment = DEFAULT_INSTALLMENT;
     const amount = parseFloat(document.getElementById("payAmount").value) || 0;
     const remaining = Math.max(0, totalImport - amount);
     const method = document.getElementById("payMethod").value;
