@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mapa Interactivo de Stands - Sugu Fest</title>
+  <title>Sugu Fest - Stands y Pagos</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -18,9 +18,34 @@
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
     .container { max-width: 1040px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 20px; }
+    header { text-align: center; margin-bottom: 16px; }
     header h1 { margin: 0 0 6px; font-size: 1.6rem; }
     header p { margin: 0; color: #4b5563; font-size: 0.95rem; }
+
+    .main-nav {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      padding: 11px 20px;
+      border: 2px solid var(--primary);
+      background: white;
+      color: var(--primary);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      color: white;
+    }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
 
     .grid-layout {
       display: grid;
@@ -36,6 +61,10 @@
       border-radius: 12px;
       padding: 18px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .payment-card {
+      max-width: 560px;
+      margin: 0 auto;
     }
     .card h2 { margin: 0 0 12px; font-size: 1.15rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
 
@@ -165,21 +194,29 @@
       border: 1px solid #94a3b8;
       font-size: 0.95rem;
       background: white;
+      margin-bottom: 10px;
     }
     .mode-hint {
       font-size: 0.82rem;
       color: #475569;
-      margin-top: 6px;
+      margin-top: 4px;
+    }
+    .total-preview {
+      margin-top: 8px;
+      font-weight: 700;
+      color: #1e1b4b;
+      font-size: 0.92rem;
     }
 
-    .form-group { margin-bottom: 11px; }
+    .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
-    .form-group input {
+    .form-group input, .form-group select {
       width: 100%;
       padding: 9px 10px;
       border: 1px solid #d1d5db;
       border-radius: 8px;
       font-size: 0.95rem;
+      background: white;
     }
     .logo-preview-row {
       display: flex;
@@ -208,6 +245,15 @@
       text-align: center;
       font-size: 0.92rem;
     }
+    .info-box {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #1e1b4b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
     .btn-submit {
       width: 100%;
       padding: 12px;
@@ -221,10 +267,11 @@
     }
     .btn-submit:disabled { background: #9ca3af; cursor: not-allowed; }
     .status-note {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: #4b5563;
       text-align: center;
       margin-top: 8px;
+      font-weight: 600;
     }
   </style>
 </head>
@@ -232,70 +279,145 @@
 
 <div class="container">
   <header>
-    <h1>Elige tu Lugar en el Evento</h1>
-    <p>Toca el cuadro dentro del toldo, elige Normal (1 cuadro) o Avanzado (2 cuadros) y envía tu stand.</p>
+    <h1>Sugu Fest — Gestión de Stands</h1>
+    <p>Aparta tu ubicación en el croquis o reporta el pago de tu alquiler.</p>
   </header>
 
-  <div class="grid-layout">
-    <div class="card">
-      <h2>1. Croquis General</h2>
-      <img src="croquis.png" alt="Croquis del evento" class="croquis-img">
-    </div>
+  <nav class="main-nav">
+    <button class="nav-tab active" id="tabMapBtn" onclick="switchView('map')">1. Elegir y Apartar Stand</button>
+    <button class="nav-tab" id="tabPayBtn" onclick="switchView('payment')">2. Reportar Pago de Alquiler</button>
+  </nav>
 
-    <div class="card">
-      <h2>2. Toca el Cuadro y Elige Modalidad</h2>
-
-      <div class="legend">
-        <span><i class="dot" style="background: var(--free);"></i> Libre</span>
-        <span><i class="dot" style="background: var(--selected);"></i> Tu selección</span>
-        <span><i class="dot" style="background: var(--occupied);"></i> Apartado / Ocupado</span>
+  <section id="viewMap" class="view-section active">
+    <div class="grid-layout">
+      <div class="card">
+        <h2>1. Croquis General</h2>
+        <img src="croquis.png" alt="Croquis del evento" class="croquis-img">
       </div>
 
-      <div class="zone-tabs" id="zoneTabs"></div>
-      <div id="mapContainer"></div>
+      <div class="card">
+        <h2>2. Toca el Cuadro y Elige Modalidad</h2>
 
-      <div class="mode-box" id="modeBox">
-        <label for="standModeSelect">Modalidad del stand:</label>
-        <select id="standModeSelect" onchange="handleModeChange()">
-          <option value="normal">Normal / Con mobiliario (1 cuadro)</option>
-          <option value="avanzado">Avanzado / Doble espacio (2 cuadros)</option>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--free);"></i> Libre</span>
+          <span><i class="dot" style="background: var(--selected);"></i> Tu selección</span>
+          <span><i class="dot" style="background: var(--occupied);"></i> Apartado / Ocupado</span>
+        </div>
+
+        <div class="zone-tabs" id="zoneTabs"></div>
+        <div id="mapContainer"></div>
+
+        <div class="mode-box" id="modeBox">
+          <label for="standTypeSelect">Tipo de stand:</label>
+          <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()">
+            <option value="Basico">Basico (1 cuadro - $40)</option>
+            <option value="Avanzado">Avanzado (2 cuadros - $45)</option>
+            <option value="Basico (Comida)">Basico (Comida) (1 cuadro - $35)</option>
+            <option value="Avanzado (comida)">Avanzado (comida) (2 cuadros - $40)</option>
+          </select>
+
+          <label for="furnitureSelect">Mobiliario:</label>
+          <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
+            <option value="No">No ($0)</option>
+            <option value="Paquete 1">Paquete 1 (+$5)</option>
+            <option value="Paquete 2">Paquete 2 (+$8)</option>
+            <option value="paquete 3">paquete 3 (+$50)</option>
+            <option value="Especial">Especial ($0)</option>
+          </select>
+
+          <div class="mode-hint" id="modeHint">
+            1 cuadro = ocupa solo el cuadro tocado. 2 cuadros = ocupa el cuadro tocado y su cuadro pegado.
+          </div>
+          <div class="total-preview" id="totalPreview">Importe estimado: $40</div>
+        </div>
+
+        <div class="selected-banner" id="selectedInfo">
+          Toca un cuadro verde en el mapa para comenzar
+        </div>
+
+        <div class="form-group">
+          <label>Nombre de tu Marca / Stand *</label>
+          <input type="text" id="brandName" placeholder="Ej. Kuro Store">
+        </div>
+        <div class="form-group">
+          <label>Rubro / ¿Qué vendes? *</label>
+          <input type="text" id="brandCategory" placeholder="Ej. Figuras, accesorios, comida...">
+        </div>
+        <div class="form-group">
+          <label>Instagram o teléfono de contacto *</label>
+          <input type="text" id="brandContact" placeholder="Ej. @tumarca / 0412-0000000">
+        </div>
+        <div class="form-group">
+          <label>Link directo de tu logo (opcional para mostrar en el croquis)</label>
+          <input type="url" id="brandLogoUrl" placeholder="https://i.imgur.com/tulogo.png" oninput="updateLogoPreview()">
+          <div class="logo-preview-row">
+            <img id="logoPreviewImg" alt="Vista previa del logo">
+            <span id="logoPreviewText">Si pegas un enlace de imagen, verás aquí cómo quedará tu logo.</span>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="reserveBtn" disabled onclick="submitReservation()">
+          Apartar Lugar y Enviar por WhatsApp
+        </button>
+        <div class="status-note" id="saveStatus"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viewPayment" class="view-section">
+    <div class="card payment-card">
+      <h2>Reportar Pago de Alquiler de Stand</h2>
+      <div class="info-box">
+        Registra tu abono o pago total del stand. El monto se guardará en el sistema y se abrirá WhatsApp para enviar el comprobante.
+      </div>
+
+      <div class="form-group">
+        <label for="payBrandInput">Nombre de tu Stand / Marca *</label>
+        <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Escribe o selecciona el nombre de tu stand">
+        <datalist id="registeredBrandsList"></datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="payInstallment">¿Qué pago estás realizando? *</label>
+        <select id="payInstallment">
+          <option value="PAGO 1">Pago 1 (Inicial / Abono 1)</option>
+          <option value="PAGO 2">Pago 2 (Abono 2)</option>
+          <option value="PAGO 3">Pago 3 (Abono 3)</option>
+          <option value="PAGO 4">Pago 4 (Abono 4 / Liquidación)</option>
         </select>
-        <div class="mode-hint" id="modeHint">
-          Normal = 1 cuadro. Avanzado = ocupa el cuadro tocado y su cuadro pegado.
-        </div>
-      </div>
-
-      <div class="selected-banner" id="selectedInfo">
-        Toca un cuadro verde en el mapa para comenzar
       </div>
 
       <div class="form-group">
-        <label>Nombre de tu Marca / Stand *</label>
-        <input type="text" id="brandName" placeholder="Ej. Kuro Store">
-      </div>
-      <div class="form-group">
-        <label>Rubro / ¿Qué vendes? *</label>
-        <input type="text" id="brandCategory" placeholder="Ej. Figuras, accesorios, comida...">
-      </div>
-      <div class="form-group">
-        <label>Instagram o teléfono de contacto *</label>
-        <input type="text" id="brandContact" placeholder="Ej. @tumarca / 0412-0000000">
-      </div>
-      <div class="form-group">
-        <label>Link directo de tu logo (opcional para mostrar en el croquis)</label>
-        <input type="url" id="brandLogoUrl" placeholder="https://i.imgur.com/tulogo.png" oninput="updateLogoPreview()">
-        <div class="logo-preview-row">
-          <img id="logoPreviewImg" alt="Vista previa del logo">
-          <span id="logoPreviewText">Si pegas un enlace de imagen, verás aquí cómo quedará tu logo.</span>
-        </div>
+        <label for="payAmount">Monto pagado (en $) *</label>
+        <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 25">
       </div>
 
-      <button class="btn-submit" id="reserveBtn" disabled onclick="submitReservation()">
-        Apartar Lugar y Enviar por WhatsApp
+      <div class="form-group">
+        <label for="payMethod">Método de pago *</label>
+        <select id="payMethod">
+          <option value="Pago Móvil">Pago Móvil</option>
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Efectivo ($)">Efectivo ($)</option>
+          <option value="Zelle / Binance / Otro">Zelle / Binance / Otro</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="payReference">Número de referencia o enlace del capture *</label>
+        <input type="text" id="payReference" placeholder="Ej. Ref. 849201 o link del comprobante">
+      </div>
+
+      <div class="form-group">
+        <label for="payContact">Instagram o teléfono de contacto *</label>
+        <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
+      </div>
+
+      <button class="btn-submit" onclick="submitPaymentReport()">
+        Registrar Pago y Enviar Comprobante por WhatsApp
       </button>
-      <div class="status-note" id="saveStatus"></div>
+      <div class="status-note" id="paySaveStatus"></div>
     </div>
-  </div>
+  </section>
 </div>
 
 <script>
@@ -306,6 +428,21 @@
   const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-K7bMnOEdQoPi7c_sL2WQDOsMDTFS68ozAiAoMuK4s9WWfskZ5GxcVrdgT1CBxNfquw/exec";
   const WHATSAPP_NUMBER = "584248616133";
   // =========================================================
+
+  const TYPE_PRICES = {
+    "Basico": 40,
+    "Avanzado": 45,
+    "Basico (Comida)": 35,
+    "Avanzado (comida)": 40
+  };
+
+  const FURNITURE_PRICES = {
+    "Paquete 1": 5,
+    "Paquete 2": 8,
+    "paquete 3": 50,
+    "Especial": 0,
+    "No": 0
+  };
 
   const ZONES = [
     { id: "COM", name: "Comida", type: "tent" },
@@ -350,6 +487,25 @@
   let anchorSlot = null;
   let selectedSlots = [];
 
+  function switchView(viewName) {
+    document.getElementById("viewMap").classList.toggle("active", viewName === "map");
+    document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
+    document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
+    document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
+  }
+
+  function isDoubleType(typeVal) {
+    return typeVal === "Avanzado" || typeVal === "Avanzado (comida)";
+  }
+
+  function calculateTotalAmount() {
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const base = TYPE_PRICES[typeVal] || 0;
+    const extra = FURNITURE_PRICES[furnVal] || 0;
+    return base + extra;
+  }
+
   function initDefaultData() {
     ZONES.forEach(z => {
       if (z.type === "tent") {
@@ -379,6 +535,22 @@
     });
   }
 
+  function refreshBrandSuggestions() {
+    const datalist = document.getElementById("registeredBrandsList");
+    const uniqueBrands = new Set();
+    Object.values(standsStatus).forEach(st => {
+      if (st.brand && st.brand.trim() !== "") {
+        uniqueBrands.add(st.brand.trim());
+      }
+    });
+    datalist.innerHTML = "";
+    uniqueBrands.forEach(b => {
+      const opt = document.createElement("option");
+      opt.value = b;
+      datalist.appendChild(opt);
+    });
+  }
+
   async function loadSheetData() {
     if (!GOOGLE_SHEET_CSV_URL.startsWith("http")) return;
     try {
@@ -399,6 +571,7 @@
         }
       });
       renderMap();
+      refreshBrandSuggestions();
     } catch (e) {
       console.error("Error cargando Google Sheets:", e);
     }
@@ -437,12 +610,13 @@
     });
   }
 
-  function handleModeChange() {
-    const mode = document.getElementById("standModeSelect").value;
-    document.getElementById("modeHint").textContent =
-      mode === "avanzado"
-        ? "Avanzado (2 cuadros): ocupa el cuadro que tocaste y su cuadro pegado."
-        : "Normal (1 cuadro): ocupa solo el cuadro que tocaste.";
+  function handleTypeOrFurnitureChange() {
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const isDouble = isDoubleType(typeVal);
+    document.getElementById("modeHint").textContent = isDouble
+      ? `${typeVal}: ocupa el cuadro que tocaste y su cuadro pegado (2 cuadros).`
+      : `${typeVal}: ocupa solo el cuadro que tocaste (1 cuadro).`;
+    document.getElementById("totalPreview").textContent = `Importe estimado: $${calculateTotalAmount()}`;
 
     if (anchorSlot !== null) {
       applySelection(anchorSlot);
@@ -455,7 +629,8 @@
   }
 
   function applySelection(slotNumber) {
-    const mode = document.getElementById("standModeSelect").value;
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const isDouble = isDoubleType(typeVal);
 
     if (currentZone.type !== "tent") {
       if (isTaken(standsStatus[currentZone.id].status)) return;
@@ -469,12 +644,12 @@
     const firstCode = `${currentZone.id}-${slotNumber}`;
     if (isTaken(standsStatus[firstCode].status)) return;
 
-    if (mode === "avanzado") {
+    if (isDouble) {
       const neighborSlot = PAIR_MAP[slotNumber];
       const secondCode = `${currentZone.id}-${neighborSlot}`;
 
       if (isTaken(standsStatus[secondCode].status)) {
-        alert(`Para Avanzado (2 cuadros) se necesita también ${POS_NAMES[neighborSlot]}, y ese espacio ya está apartado/ocupado. Elige otro cuadro libre o selecciona Normal (1 cuadro).`);
+        alert(`Para ${typeVal} se necesita también ${POS_NAMES[neighborSlot]}, y ese espacio ya está apartado/ocupado. Elige otro cuadro libre o un tipo de 1 cuadro.`);
         return;
       }
 
@@ -492,9 +667,9 @@
   function updateSelectionUI() {
     const banner = document.getElementById("selectedInfo");
     const btn = document.getElementById("reserveBtn");
-    const modeText = document.getElementById("standModeSelect").value === "avanzado"
-      ? "Avanzado (2 cuadros)"
-      : "Normal (1 cuadro)";
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const total = calculateTotalAmount();
 
     if (selectedSlots.length === 0) {
       banner.textContent = "Toca un cuadro verde en el mapa para comenzar";
@@ -503,7 +678,7 @@
     }
 
     const labels = selectedSlots.map(code => standsStatus[code].label).join(" + ");
-    banner.textContent = `${currentZone.name} — ${labels} | ${modeText}`;
+    banner.textContent = `${currentZone.name} — ${labels} | ${typeVal} + ${furnVal} ($${total})`;
     btn.disabled = false;
   }
 
@@ -579,12 +754,13 @@
     const cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
     const logoUrl = document.getElementById("brandLogoUrl").value.trim();
-    const modeSelect = document.getElementById("standModeSelect");
-    const modeText = modeSelect.options[modeSelect.selectedIndex].text;
+    const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
+    const total = calculateTotalAmount();
     const statusEl = document.getElementById("saveStatus");
 
     if (selectedSlots.length === 0 || !brand || !cat || !contact) {
-      alert("Por favor toca un cuadro libre, elige tu modalidad y completa todos tus datos.");
+      alert("Por favor toca un cuadro libre, elige tu tipo de stand/mobiliario y completa todos tus datos.");
       return;
     }
 
@@ -602,6 +778,7 @@
     selectedSlots = [];
     updateSelectionUI();
     renderMap();
+    refreshBrandSuggestions();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
       statusEl.textContent = "Registrando apartado automático en el mapa...";
@@ -611,11 +788,15 @@
           mode: "no-cors",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            action: "reserve",
             zone: currentZone.name,
             codes: slotsToSend.join(" + "),
             codesArray: slotsToSend,
             places: placesText,
-            mode: modeText,
+            standType: typeVal,
+            furniture: furnVal,
+            totalAmount: total,
+            mode: `${typeVal} | Mobiliario: ${furnVal} ($${total})`,
             brand: brand,
             category: cat,
             contact: contact,
@@ -631,7 +812,9 @@
     let msg = `Hola! Quiero apartar un lugar en el evento:\n\n` +
               `- *Toldo / Zona:* ${currentZone.name}\n` +
               `- *Cuadro(s):* ${placesText}\n` +
-              `- *Modalidad:* ${modeText}\n` +
+              `- *Tipo de stand:* ${typeVal}\n` +
+              `- *Mobiliario:* ${furnVal}\n` +
+              `- *Importe total:* $${total}\n` +
               `- *Marca / Stand:* ${brand}\n` +
               `- *Rubro:* ${cat}\n` +
               `- *Contacto:* ${contact}`;
@@ -643,10 +826,61 @@
     window.open(url, "_blank");
   }
 
+  async function submitPaymentReport() {
+    const brand = document.getElementById("payBrandInput").value.trim();
+    const installment = document.getElementById("payInstallment").value;
+    const amount = document.getElementById("payAmount").value.trim();
+    const method = document.getElementById("payMethod").value;
+    const reference = document.getElementById("payReference").value.trim();
+    const contact = document.getElementById("payContact").value.trim();
+    const payStatusEl = document.getElementById("paySaveStatus");
+
+    if (!brand || !amount || !reference || !contact) {
+      alert("Por favor completa todos los campos del pago (Stand, Monto, Referencia y Contacto).");
+      return;
+    }
+
+    if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      payStatusEl.textContent = "Registrando pago en la hoja...";
+      try {
+        await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "payment",
+            brand: brand,
+            installment: installment,
+            amount: amount,
+            method: method,
+            reference: reference,
+            contact: contact
+          })
+        });
+        payStatusEl.textContent = "Pago registrado. Abriendo WhatsApp para adjuntar tu capture...";
+      } catch (err) {
+        payStatusEl.textContent = "Abriendo WhatsApp...";
+      }
+    }
+
+    const msg = `Hola! Reporto mi pago de alquiler de stand:\n\n` +
+                `- *Stand / Marca:* ${brand}\n` +
+                `- *Concepto:* ${installment}\n` +
+                `- *Monto pagado:* $${amount}\n` +
+                `- *Método:* ${method}\n` +
+                `- *Referencia:* ${reference}\n` +
+                `- *Contacto:* ${contact}\n\n` +
+                `(Adjunto el capture del pago por aquí)`;
+
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank");
+  }
+
   initDefaultData();
   renderTabs();
   renderMap();
   updateSelectionUI();
+  handleTypeOrFurnitureChange();
   loadSheetData();
 </script>
 </body>
