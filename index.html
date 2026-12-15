@@ -303,7 +303,7 @@
       border-bottom: 1px solid #f1f5f9;
       font-size: 0.9rem;
     }
-    .summary-row strong { color: #0f172a; }
+    .summary-row strong { color: #0f172a; text-align: right; }
     .debt-box {
       margin-top: 12px;
       padding: 12px;
@@ -322,6 +322,24 @@
       font-size: 1.35rem;
       font-weight: 800;
       margin-top: 4px;
+    }
+    .extra-chairs-note {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .extra-chairs-note a {
+      color: #16a34a;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .extra-chairs-note a:hover {
+      text-decoration: underline;
     }
 
     .btn-primary-action {
@@ -397,8 +415,8 @@
           <label for="furnitureSelect">Mobiliario:</label>
           <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
             <option value="No">No ($0)</option>
-            <option value="Paquete 1">Paquete 1 (+$5)</option>
-            <option value="Paquete 2">Paquete 2 (+$8)</option>
+            <option value="Paquete 1">Paquete 1 ($5 - 1 mesa y 2 sillas)</option>
+            <option value="Paquete 2">Paquete 2 ($8 - 2 mesas y 3 sillas)</option>
             <option value="paquete 3">paquete 3 (+$50)</option>
             <option value="Especial">Especial ($0)</option>
           </select>
@@ -537,6 +555,12 @@
           <div>Quedarías debiendo:</div>
           <div class="debt-amount" id="sumRemaining">$20.00</div>
         </div>
+
+        <div class="extra-chairs-note">
+          <strong>¿Necesitas sillas extras?</strong> Avísanos por nuestro WhatsApp
+          <a href="https://wa.me/584248616133" target="_blank" rel="noopener">+58 424-8616133</a>
+          para coordinarlas.
+        </div>
       </div>
     </div>
   </section>
@@ -583,6 +607,14 @@
     "paquete 3": 50,
     "Especial": 0,
     "No": 0
+  };
+
+  const FURNITURE_DETAILS = {
+    "No": "sin mobiliario adicional",
+    "Paquete 1": "1 mesa y 2 sillas",
+    "Paquete 2": "2 mesas y 3 sillas",
+    "paquete 3": "paquete 3",
+    "Especial": "mobiliario especial"
   };
 
   const ZONES = [
@@ -641,7 +673,9 @@
   let chosenStandSummary = {
     brand: "",
     place: "Sin seleccionar",
-    pkg: "Basico + No"
+    pkg: "Basico + No",
+    standType: "Basico",
+    furniture: "No"
   };
 
   function isFoodZone() {
@@ -799,6 +833,14 @@
     return base + extra;
   }
 
+  function formatPackageLabel(typeVal, furnVal) {
+    const detail = FURNITURE_DETAILS[furnVal];
+    if (furnVal === "Paquete 1" || furnVal === "Paquete 2") {
+      return `${typeVal} + ${furnVal} (${detail})`;
+    }
+    return `${typeVal} + ${furnVal}`;
+  }
+
   function initDefaultData() {
     ZONES.forEach(z => {
       if (z.type === "tent") {
@@ -893,12 +935,16 @@
 
   function handleTypeOrFurnitureChange() {
     const typeVal = document.getElementById("standTypeSelect").value;
+    const furnVal = document.getElementById("furnitureSelect").value;
     const isDouble = isDoubleType(typeVal);
     const total = calculateTotalAmount();
+    const furnDetail = FURNITURE_DETAILS[furnVal];
+    const totalSuffix = (furnVal === "Paquete 1" || furnVal === "Paquete 2") ? ` (${furnDetail})` : "";
+
     document.getElementById("modeHint").textContent = isDouble
       ? `${typeVal}: ocupa el cuadro que tocaste y su cuadro pegado (2 cuadros).`
       : `${typeVal}: ocupa solo el cuadro que tocaste (1 cuadro).`;
-    document.getElementById("totalPreview").textContent = `Importe estimado: $${total}`;
+    document.getElementById("totalPreview").textContent = `Importe estimado: $${total}${totalSuffix}`;
 
     if (anchorSlot !== null) {
       applySelection(anchorSlot);
@@ -962,7 +1008,7 @@
     }
 
     const labels = selectedSlots.map(code => standsStatus[code].label).join(" + ");
-    banner.textContent = `${currentZone.name} — ${labels} | ${typeVal} + ${furnVal} ($${total})`;
+    banner.textContent = `${currentZone.name} — ${labels} | ${formatPackageLabel(typeVal, furnVal)} ($${total})`;
     btn.disabled = false;
   }
 
@@ -1066,7 +1112,9 @@
     chosenStandSummary = {
       brand: brand,
       place: `${currentZone.name} — ${placesText}`,
-      pkg: `${typeVal} + ${furnVal}`
+      pkg: formatPackageLabel(typeVal, furnVal),
+      standType: typeVal,
+      furniture: furnVal
     };
     document.getElementById("payBrandInput").value = brand;
     document.getElementById("payContact").value = contact;
@@ -1089,7 +1137,7 @@
             standType: typeVal,
             furniture: furnVal,
             totalAmount: total,
-            mode: `${typeVal} | Mobiliario: ${furnVal} ($${total})`,
+            mode: `${formatPackageLabel(typeVal, furnVal)} ($${total})`,
             brand: brand,
             category: cat,
             contact: contact,
@@ -1137,6 +1185,8 @@
             brand: brand,
             installment: installment,
             percentage: `${selectedPercentage}%`,
+            standType: chosenStandSummary.standType,
+            furniture: chosenStandSummary.furniture,
             totalAmount: totalImport,
             amount: amount,
             remainingAmount: remaining,
@@ -1158,6 +1208,7 @@
     let msg = `Hola! Reporto mi pago de alquiler de stand:\n\n` +
               `- *Stand / Marca:* ${brand}\n` +
               `- *Ubicación:* ${chosenStandSummary.place}\n` +
+              `- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n` +
               `- *Concepto:* ${installment} (${selectedPercentage}%)\n` +
               `- *Monto total:* ${formatMoney(totalImport)}\n` +
               `- *Monto pagado:* ${formatMoney(amount)}\n` +
