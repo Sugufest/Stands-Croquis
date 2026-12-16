@@ -390,7 +390,7 @@
         <div class="bank-box" id="bankDetailsBox"></div>
 
         <div class="locked-seat-box" id="lockedSeatBanner">
-          <strong>Puesto ya asignado y pagado:</strong> <span id="lockedSeatText">—</span>.
+          <strong>Puesto asignado:</strong> <span id="lockedSeatText">—</span>.
           Las casillas para elegir o apartar un puesto nuevo quedan deshabilitadas para este stand. Aquí solo debes reportar y pagar tu deuda pendiente.
         </div>
 
@@ -665,6 +665,7 @@
   const WHATSAPP_NUMBER = "584248616133";
   const SESSION_ID = "sess_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
   const STAFF_NOTES_STORAGE_KEY = "sugufest_staff_notes_v1";
+  const BRAND_PAYMENTS_STORAGE_KEY = "sugufest_brand_payments_v1";
 
   const PAYMENT_INFO = {
     pagoMovil: "Banco: XXXXX | Teléfono: XXXXXXXXX | C.I./RIF: V-XXXXXXXX",
@@ -715,6 +716,41 @@
   }
 
   let staffNotesMap = loadLocalJson(STAFF_NOTES_STORAGE_KEY, {});
+  let localBrandPaymentsMap = loadLocalJson(BRAND_PAYMENTS_STORAGE_KEY, {});
+
+  function normalizeBrandKey(brandName) {
+    return String(brandName || "").trim().toLowerCase();
+  }
+
+  function recordLocalPayment(brandName, installment, amount, totalAmount, standType, furniture) {
+    const key = normalizeBrandKey(brandName);
+    if (!key) return;
+    const prev = localBrandPaymentsMap[key] || {
+      brand: String(brandName || "").trim(),
+      pago1: 0, pago2: 0, pago3: 0, pago4: 0,
+      paidSum: 0, totalAmount: Number(totalAmount || 0),
+      standType: standType || "", furniture: furniture || "",
+      completedInstallments: []
+    };
+    const instUpper = String(installment || "").trim().toUpperCase();
+    const amtNum = Number(amount || 0);
+    if (instUpper === "PAGO 1") prev.pago1 = (Number(prev.pago1) || 0) + amtNum;
+    else if (instUpper === "PAGO 2") prev.pago2 = (Number(prev.pago2) || 0) + amtNum;
+    else if (instUpper === "PAGO 3") prev.pago3 = (Number(prev.pago3) || 0) + amtNum;
+    else if (instUpper === "PAGO 4") prev.pago4 = (Number(prev.pago4) || 0) + amtNum;
+
+    if (!Array.isArray(prev.completedInstallments)) prev.completedInstallments = [];
+    if (instUpper && !prev.completedInstallments.includes(instUpper)) {
+      prev.completedInstallments.push(instUpper);
+    }
+    prev.paidSum = Number(((Number(prev.pago1) || 0) + (Number(prev.pago2) || 0) + (Number(prev.pago3) || 0) + (Number(prev.pago4) || 0)).toFixed(2));
+    if (Number(totalAmount || 0) > 0) prev.totalAmount = Number(totalAmount);
+    if (standType) prev.standType = standType;
+    if (furniture) prev.furniture = furniture;
+    prev.remaining = Math.max(0, Number(((prev.totalAmount || 0) - prev.paidSum).toFixed(2)));
+    localBrandPaymentsMap[key] = prev;
+    saveLocalJson(BRAND_PAYMENTS_STORAGE_KEY, localBrandPaymentsMap);
+  }
 
   function isFoodStandType(v) { return v === "Basico (Comida)" || v === "Avanzado (comida)"; }
   function isHalfAndHalfType(v) { return v === "Avanzado" || v === "Avanzado (comida)"; }
@@ -725,9 +761,9 @@
   }
 
   function getBrandAssignedSeats(brandName) {
-    const target = String(brandName || "").trim().toLowerCase();
+    const target = normalizeBrandKey(brandName);
     if (!target) return [];
-    return Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
+    return Object.values(standsStatus).filter(s => isTaken(s.status) && normalizeBrandKey(s.brand) === target);
   }
 
   function isBrandSeatLocked(brandName) {
@@ -798,9 +834,39 @@
   }
 
   function getBrandSheetRecord(brandName) {
-    const target = String(brandName || "").trim().toLowerCase();
+    const target = normalizeBrandKey(brandName);
     if (!target) return null;
-    return staffBrandsCache.find(b => String(b.brand || "").trim().toLowerCase() === target) || null;
+    const sheetRec = staffBrandsCache.find(b => normalizeBrandKey(b.brand) === target) || null;
+    const localRec = localBrandPaymentsMap[target] || null;
+
+    if (!sheetRec && !localRec) return null;
+    if (!sheetRec) return localRec;
+    if (!localRec) return sheetRec;
+
+    const p1 = Math.max(Number(sheetRec.pago1 || 0), Number(localRec.pago1 || 0));
+    const p2 = Math.max(Number(sheetRec.pago2 || 0), Number(localRec.pago2 || 0));
+    const p3 = Math.max(Number(sheetRec.pago3 || 0), Number(localRec.pago3 || 0));
+    const p4 = Math.max(Number(sheetRec.pago4 || 0), Number(localRec.pago4 || 0));
+    const sheetPaid = Number(sheetRec.paidSum || 0);
+    const localPaid = Number(localRec.paidSum || 0);
+    const paidSum = Math.max(sheetPaid, localPaid, p1 + p2 + p3 + p4);
+    const totalAmount = Number(sheetRec.totalAmount || localRec.totalAmount || 0);
+    const completedInstallments = Array.from(new Set([
+      ...(Array.isArray(sheetRec.completedInstallments) ? sheetRec.completedInstallments : []),
+      ...(Array.isArray(localRec.completedInstallments) ? localRec.completedInstallments : [])
+    ]));
+
+    return {
+      ...sheetRec,
+      pago1: p1,
+      pago2: p2,
+      pago3: p3,
+      pago4: p4,
+      paidSum,
+      totalAmount,
+      completedInstallments,
+      remaining: totalAmount > 0 ? Math.max(0, Number((totalAmount - paidSum).toFixed(2))) : Number(sheetRec.remaining || localRec.remaining || 0)
+    };
   }
 
   function getCompletedInstallmentLevel(rec) {
@@ -810,11 +876,12 @@
     const p3 = Number(rec.pago3 || 0);
     const p4 = Number(rec.pago4 || 0);
     const paidSum = Number(rec.paidSum || 0);
+    const instList = Array.isArray(rec.completedInstallments) ? rec.completedInstallments.map(s => String(s).toUpperCase()) : [];
 
-    if (p4 > 0) return 4;
-    if (p3 > 0) return 3;
-    if (p2 > 0) return 2;
-    if (p1 > 0 || paidSum > 0) return 1;
+    if (p4 > 0 || instList.includes("PAGO 4")) return 4;
+    if (p3 > 0 || instList.includes("PAGO 3")) return 3;
+    if (p2 > 0 || instList.includes("PAGO 2")) return 2;
+    if (p1 > 0 || instList.includes("PAGO 1") || paidSum > 0) return 1;
     return 0;
   }
 
@@ -861,9 +928,9 @@
       ? matchedStands.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ")
       : "Pendiente por elegir en el mapa";
 
-    const totalAmt = rec ? Number(rec.totalAmount || 0) : calculateTotalAmount();
+    const totalAmt = rec && Number(rec.totalAmount || 0) > 0 ? Number(rec.totalAmount) : calculateTotalAmount();
     const paidSum = rec ? Number(rec.paidSum || 0) : 0;
-    const remaining = rec ? Number(rec.remaining || Math.max(0, totalAmt - paidSum)) : totalAmt;
+    const remaining = rec ? Number(rec.remaining || Math.max(0, totalAmt - paidSum)) : Math.max(0, totalAmt - paidSum);
     const isSolvente = paidSum > 0 && remaining <= 0.01;
 
     banner.classList.add("active");
@@ -884,7 +951,7 @@
 
   function focusRemainingBalancePayment() {
     const rec = getBrandSheetRecord(loggedInBrandId);
-    const total = rec ? Number(rec.totalAmount || calculateTotalAmount()) : calculateTotalAmount();
+    const total = rec && Number(rec.totalAmount || 0) > 0 ? Number(rec.totalAmount) : calculateTotalAmount();
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
     const remaining = Math.max(0, Number((total - prevPaid).toFixed(2)));
     syncAvailableInstallmentOptions(rec);
@@ -1317,8 +1384,8 @@
 
     const brandsBody = document.getElementById("staffBrandsTableBody");
     const filteredBrands = brandsList.filter(b => {
-      const targetBrand = String(b.brand || "").trim().toLowerCase();
-      const matchedStands = occupiedList.filter(s => String(s.brand || "").trim().toLowerCase() === targetBrand);
+      const targetBrand = normalizeBrandKey(b.brand);
+      const matchedStands = occupiedList.filter(s => normalizeBrandKey(s.brand) === targetBrand);
       const isSolvente = Number(b.remaining || 0) <= 0.01;
       if (statusFilter === "debt" && isSolvente) return false;
       if (statusFilter === "paid" && !isSolvente) return false;
@@ -1331,8 +1398,8 @@
     });
 
     brandsBody.innerHTML = filteredBrands.length ? filteredBrands.map(b => {
-      const targetBrand = String(b.brand || "").trim().toLowerCase();
-      const matchedStands = occupiedList.filter(s => String(s.brand || "").trim().toLowerCase() === targetBrand);
+      const targetBrand = normalizeBrandKey(b.brand);
+      const matchedStands = occupiedList.filter(s => normalizeBrandKey(s.brand) === targetBrand);
       const isSolvente = Number(b.remaining || 0) <= 0.01;
       const statusBadge = isSolvente ? `<span class="badge-pill badge-solvente">SOLVENTE</span>` : `<span class="badge-pill badge-deuda">PENDIENTE</span>`;
       const actionBtn = isSolvente
@@ -1676,6 +1743,7 @@
     const dl = document.getElementById("registeredBrandsList"), set = new Set();
     Object.values(standsStatus).forEach(s => { if (s.brand && s.brand.trim()) set.add(s.brand.trim()); });
     staffBrandsCache.forEach(b => { if (b.brand && b.brand.trim()) set.add(b.brand.trim()); });
+    Object.values(localBrandPaymentsMap).forEach(b => { if (b.brand && b.brand.trim()) set.add(b.brand.trim()); });
     dl.innerHTML = "";
     set.forEach(b => { const o = document.createElement("option"); o.value = b; dl.appendChild(o); });
   }
@@ -1701,13 +1769,21 @@
       );
     }
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      const brandParam = encodeURIComponent(loggedInBrandId || "");
       tasks.push(
-        fetch(APPS_SCRIPT_WEB_APP_URL + "?t=" + Date.now())
+        fetch(`${APPS_SCRIPT_WEB_APP_URL}?brand=${brandParam}&t=${Date.now()}`)
           .then(r => r.json())
           .then(json => {
             if (json && json.ok) {
               if (json.holds) activeHolds = json.holds;
               if (Array.isArray(json.brands)) staffBrandsCache = json.brands;
+              if (json.brandPayment && json.brandPayment.brand) {
+                const bp = json.brandPayment;
+                const k = normalizeBrandKey(bp.brand);
+                const idx = staffBrandsCache.findIndex(b => normalizeBrandKey(b.brand) === k);
+                if (idx >= 0) staffBrandsCache[idx] = { ...staffBrandsCache[idx], ...bp };
+                else staffBrandsCache.push(bp);
+              }
               if (json.staffMeta && json.staffMeta.notes) {
                 staffNotesMap = { ...json.staffMeta.notes };
                 saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
@@ -1949,6 +2025,7 @@
     if (!hasRef) { paymentVerified = false; updatePaymentGate(); alert("Ingresa el número de referencia de tu pago."); document.getElementById("payReference").focus(); return; }
     if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Debes adjuntar el capture del pago para poder continuar."); document.getElementById("payCaptureFile").focus(); return; }
 
+    recordLocalPayment(brand, installment, amountPaid, totalImport, t, f);
     syncBrandName(brand);
     lastPaymentReport = {
       brand, standType: t, furniture: f, totalImport, installment,
@@ -1976,6 +2053,8 @@
 
     const updatedRec = getBrandSheetRecord(brand);
     syncAvailableInstallmentOptions(updatedRec);
+    customAmountOverride = remaining > 0 ? remaining : 0;
+    document.getElementById("payAmountInput").value = remaining > 0 ? String(remaining) : "0";
 
     paymentVerified = true;
     updatePaymentGate();
