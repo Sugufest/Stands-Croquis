@@ -288,8 +288,8 @@
       color: #86efac; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
     .staff-note-input {
-      width: 100%; min-width: 150px; padding: 5px 7px; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.76rem;
+      width: 100%; padding: 6px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.78rem;
     }
 
     .staff-map-toolbar {
@@ -301,12 +301,15 @@
     }
     @media (max-width: 820px) { .staff-map-grid-wrap { grid-template-columns: 1fr; } }
     .staff-slot-roster {
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
     }
-    .staff-slot-roster h3 { margin: 0 0 10px; font-size: 0.95rem; color: #fff; }
+    .staff-slot-roster h3 { margin: 0 0 12px; font-size: 1rem; color: #fff; }
     .staff-roster-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem;
+      display: grid; grid-template-columns: 1fr minmax(170px, 240px) auto; align-items: center; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem;
+    }
+    @media (max-width: 640px) {
+      .staff-roster-item { grid-template-columns: 1fr; }
     }
     .staff-roster-item:last-child { border-bottom: none; }
     .tent-box.micro-staff { max-width: 112px; padding: 5px; margin: 0; border-width: 2px; border-radius: 7px; }
@@ -573,7 +576,7 @@
       </div>
 
       <div class="staff-filters-bar">
-        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto o tipo de stand..." oninput="applyStaffFilters()">
+        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, nota o tipo de stand..." oninput="applyStaffFilters()">
         <select id="staffDebtFilter" onchange="applyStaffFilters()">
           <option value="all">Todos los stands</option>
           <option value="debt">Solo PENDIENTE / con deuda</option>
@@ -611,26 +614,9 @@
         <div class="zone-tabs" id="staffZoneTabs" style="margin-bottom:0;"></div>
         <span style="font-size:0.78rem; color:var(--muted);">Toca un puesto ocupado o en proceso para administrarlo.</span>
       </div>
-      <div class="staff-map-grid-wrap" style="margin-bottom:20px;">
+      <div class="staff-map-grid-wrap">
         <div id="staffZoneMapCanvas"></div>
         <div class="staff-slot-roster" id="staffZoneRoster"></div>
-      </div>
-
-      <h2>Puestos Ocupados, Bloqueos y Notas Internas</h2>
-      <div class="table-wrap">
-        <table class="staff-table">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Zona / Posición</th>
-              <th>Estado</th>
-              <th>Emprendimiento</th>
-              <th>Nota Interna Staff</th>
-              <th>Acción Staff</th>
-            </tr>
-          </thead>
-          <tbody id="staffStandsBody"></tbody>
-        </table>
       </div>
     </div>
   </section>
@@ -1067,12 +1053,60 @@
     return staffStandsCache.find(s => s.id === code) || { id: code, zone: code, label: code, status: "Libre", brand: "", logo: "" };
   }
 
+  function buildRosterSlotHtml(code, posLabel, taken, hold, st) {
+    const noteVal = staffNotesMap[code] || "";
+    if (taken) {
+      return `<div class="staff-roster-item">
+        <div>
+          <strong>${escapeHtml(posLabel)}</strong> (${escapeHtml(code)})<br>
+          <span style="color:#fff; font-weight:600;">${escapeHtml(st.brand || "Apartado")}</span>
+        </div>
+        <div>
+          <input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Ej. Toma eléctrica / mesas..." onchange="saveStaffNote('${escapeHtml(code)}', this.value)">
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; justify-content:flex-end;">
+          <span class="badge-pill badge-apartado">Apartado</span>
+          <button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(code)}')">Liberar</button>
+        </div>
+      </div>`;
+    }
+    if (hold) {
+      const minsLeft = Math.max(1, Math.ceil((Number(hold.expiresAt || 0) - Date.now()) / 60000));
+      return `<div class="staff-roster-item">
+        <div>
+          <strong>${escapeHtml(posLabel)}</strong> (${escapeHtml(code)})<br>
+          <span style="color:#e9d5ff;">${escapeHtml(hold.brand || "En proceso")} (${minsLeft} min)</span>
+        </div>
+        <div>
+          <input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Nota interna..." onchange="saveStaffNote('${escapeHtml(code)}', this.value)">
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; justify-content:flex-end;">
+          <span class="badge-pill badge-hold">En proceso</span>
+          <button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="staff-roster-item">
+      <div>
+        <strong>${escapeHtml(posLabel)}</strong> (${escapeHtml(code)})<br>
+        <span style="color:var(--muted);">Disponible</span>
+      </div>
+      <div>
+        <input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Nota interna (opcional)..." onchange="saveStaffNote('${escapeHtml(code)}', this.value)">
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; justify-content:flex-end;">
+        <span class="badge-pill badge-libre">Libre</span>
+        <span style="color:var(--muted); font-size:0.75rem;">—</span>
+      </div>
+    </div>`;
+  }
+
   function renderStaffFullZoneMap() {
     const canvas = document.getElementById("staffZoneMapCanvas");
     const roster = document.getElementById("staffZoneRoster");
     if (!canvas || !roster) return;
     canvas.innerHTML = "";
-    const rosterRows = [];
+    const rosterChunks = [];
 
     if (staffCurrentZone.type === "tent") {
       const box = document.createElement("div"); box.className = "tent-box";
@@ -1092,15 +1126,13 @@
           if (taken) {
             btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${POS_NAMES[item]}</small>`;
             btn.onclick = () => staffReleaseStand(code);
-            rosterRows.push({ code, pos: POS_NAMES[item], badge: `<span class="badge-pill badge-apartado">Apartado</span>`, who: st.brand || "—", action: `<button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(code)}')">Liberar</button>` });
           } else if (hold) {
             btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">${escapeHtml(hold.brand || "En proceso")}</small>`;
             btn.onclick = () => staffClearHold(code);
-            rosterRows.push({ code, pos: POS_NAMES[item], badge: `<span class="badge-pill badge-hold">En proceso</span>`, who: hold.brand || "En proceso", action: `<button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar</button>` });
           } else {
             btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">Libre</small>`;
-            rosterRows.push({ code, pos: POS_NAMES[item], badge: `<span class="badge-pill badge-libre">Libre</span>`, who: "Disponible", action: `<span style="color:var(--muted); font-size:0.75rem;">—</span>` });
           }
+          rosterChunks.push(buildRosterSlotHtml(code, POS_NAMES[item], taken, hold, st));
           grid.appendChild(btn);
         }
       });
@@ -1114,24 +1146,17 @@
       if (taken) {
         btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${staffCurrentZone.name}</small>`;
         btn.onclick = () => staffReleaseStand(code);
-        rosterRows.push({ code, pos: staffCurrentZone.name, badge: `<span class="badge-pill badge-apartado">Apartado</span>`, who: st.brand || "—", action: `<button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(code)}')">Liberar</button>` });
       } else if (hold) {
         btn.innerHTML = `<span>${staffCurrentZone.name}</span><small class="half-tag">${escapeHtml(hold.brand || "En proceso")}</small>`;
         btn.onclick = () => staffClearHold(code);
-        rosterRows.push({ code, pos: staffCurrentZone.name, badge: `<span class="badge-pill badge-hold">En proceso</span>`, who: hold.brand || "En proceso", action: `<button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar</button>` });
       } else {
         btn.innerHTML = `<span>${staffCurrentZone.name}</span><small class="half-tag">Libre</small>`;
-        rosterRows.push({ code, pos: staffCurrentZone.name, badge: `<span class="badge-pill badge-libre">Libre</span>`, who: "Disponible", action: `<span style="color:var(--muted); font-size:0.75rem;">—</span>` });
       }
+      rosterChunks.push(buildRosterSlotHtml(code, staffCurrentZone.name, taken, hold, st));
       wrap.appendChild(btn); canvas.appendChild(wrap);
     }
 
-    roster.innerHTML = `<h3>Detalle de ${escapeHtml(staffCurrentZone.name)}</h3>` + rosterRows.map(r => `
-      <div class="staff-roster-item">
-        <div><strong>${escapeHtml(r.pos)}</strong> (${escapeHtml(r.code)})<br><span style="color:var(--muted);">${escapeHtml(r.who)}</span></div>
-        <div style="display:flex; align-items:center; gap:6px;">${r.badge}${r.action}</div>
-      </div>
-    `).join("");
+    roster.innerHTML = `<h3>Detalle de ${escapeHtml(staffCurrentZone.name)}</h3>` + rosterChunks.join("");
   }
 
   function renderStaffDashboardData(data) {
@@ -1181,8 +1206,9 @@
       if (debtFilter === "solvent" && rem > 0) return false;
       if (!searchQ) return true;
       const assigned = findBrandAssignments(b.brand, stands, holds).map(a => a.code).join(" ").toLowerCase();
+      const noteHit = assigned.split(" ").some(c => (staffNotesMap[c] || "").toLowerCase().includes(searchQ));
       const hay = `${b.brand || ""} ${b.standType || ""} ${b.furniture || ""} ${assigned}`.toLowerCase();
-      return hay.includes(searchQ);
+      return hay.includes(searchQ) || noteHit;
     });
 
     const payBody = document.getElementById("staffPaymentsBody");
@@ -1217,43 +1243,6 @@
 
     renderStaffZoneTabs();
     renderStaffFullZoneMap();
-
-    const standsBody = document.getElementById("staffStandsBody");
-    const rowsHtml = [];
-
-    occupiedList
-      .filter(s => !searchQ || `${s.id} ${s.zone} ${s.label} ${s.brand} ${staffNotesMap[s.id] || ""}`.toLowerCase().includes(searchQ))
-      .forEach(s => {
-        const noteVal = staffNotesMap[s.id] || "";
-        rowsHtml.push(`<tr>
-          <td><strong>${escapeHtml(s.id)}</strong></td>
-          <td>${escapeHtml(s.zone)} — ${escapeHtml(s.label)}</td>
-          <td><span class="badge-pill badge-apartado">Apartado</span></td>
-          <td>${escapeHtml(s.brand || "—")}</td>
-          <td><input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Ej. Toma eléctrica / mesas..." onchange="saveStaffNote('${escapeHtml(s.id)}', this.value)"></td>
-          <td><button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(s.id)}')">Liberar puesto</button></td>
-        </tr>`);
-      });
-
-    holdCodes
-      .filter(code => !searchQ || `${code} ${holds[code]?.brand || ""}`.toLowerCase().includes(searchQ))
-      .forEach(code => {
-        const h = holds[code];
-        const minsLeft = Math.max(1, Math.ceil((Number(h.expiresAt || 0) - Date.now()) / 60000));
-        const noteVal = staffNotesMap[code] || "";
-        rowsHtml.push(`<tr>
-          <td><strong>${escapeHtml(code)}</strong></td>
-          <td>Bloqueo temporal</td>
-          <td><span class="badge-pill badge-hold">En proceso (${minsLeft} min)</span></td>
-          <td>${escapeHtml(h.brand || "En proceso")}</td>
-          <td><input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Nota interna..." onchange="saveStaffNote('${escapeHtml(code)}', this.value)"></td>
-          <td><button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar bloqueo</button></td>
-        </tr>`);
-      });
-
-    standsBody.innerHTML = rowsHtml.length
-      ? rowsHtml.join("")
-      : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No hay puestos o bloqueos que coincidan con el filtro.</td></tr>`;
   }
 
   async function staffReleaseStand(code) {
