@@ -343,6 +343,10 @@
       padding: 5px 9px; border-radius: 6px; border: 1px solid #10b981; background: #122e24;
       color: #86efac; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
+    .btn-mini-move {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid #60a5fa; background: #162238;
+      color: #93c5fd; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
     .staff-note-input {
       width: 100%; padding: 6px 8px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.78rem;
@@ -849,7 +853,7 @@
       croquisDataUrl = d.url;
       applyCroquisToViews();
       if (statusEl) statusEl.textContent = `Seleccionado: ${d.name} (pulsa "Guardar croquis del evento")`;
-    });
+    }, 1400, 0.85);
   }
 
   async function saveStaffCroquis() {
@@ -870,7 +874,7 @@
             action: "staff_save_croquis",
             password: staffSessionPassword,
             croquisFileName: croquisFileName || "croquis.png",
-            croquisMimeType: croquisMimeType || "image/png",
+            croquisMimeType: croquisMimeType || "image/jpeg",
             croquisBase64: croquisBase64Data
           })
         });
@@ -1398,6 +1402,68 @@
     return staffStandsCache.find(s => s.id === code) || standsStatus[code] || { id: code, zone: code, label: code, status: "Libre", brand: "", logo: "" };
   }
 
+  function getFreeStandCodes() {
+    const allIds = [];
+    ZONES.forEach(z => {
+      if (z.type === "tent") {
+        for (let i = 1; i <= 8; i++) {
+          if (!DISABLED_SLOTS.has(i)) allIds.push(`${z.id}-${i}`);
+        }
+      } else {
+        allIds.push(z.id);
+      }
+    });
+    return allIds.filter(code => !isTaken(getStandRecordByCode(code).status));
+  }
+
+  async function staffMoveStand(fromCode) {
+    const freeCodes = getFreeStandCodes();
+    if (!freeCodes.length) {
+      alert("No hay puestos libres disponibles para mover este stand.");
+      return;
+    }
+    const st = getStandRecordByCode(fromCode);
+    const suggested = freeCodes.slice(0, 12).join(", ");
+    const toCodeRaw = prompt(
+      `Mover "${st.brand || fromCode}" desde ${fromCode}.\nEscribe el código del puesto destino libre\n(Disponibles: ${suggested}${freeCodes.length > 12 ? "..." : ""}):`
+    );
+    if (!toCodeRaw) return;
+    const toCode = toCodeRaw.trim().toUpperCase();
+    if (toCode === fromCode) return;
+
+    const targetSt = getStandRecordByCode(toCode);
+    if (!targetSt || !targetSt.id || isTaken(targetSt.status)) {
+      alert(`El puesto "${toCode}" no existe o ya está ocupado.`);
+      return;
+    }
+
+    try {
+      const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "staff_move_stand", password: staffSessionPassword, fromCode, toCode })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || "No se pudo mover el puesto.");
+        return;
+      }
+    } catch (_) {
+      alert("Error de conexión al mover el puesto.");
+      return;
+    }
+
+    if (standsStatus[toCode] && standsStatus[fromCode]) {
+      standsStatus[toCode].status = "Apartado";
+      standsStatus[toCode].brand = standsStatus[fromCode].brand;
+      standsStatus[toCode].logo = standsStatus[fromCode].logo;
+      standsStatus[fromCode].status = "Libre";
+      standsStatus[fromCode].brand = "";
+      standsStatus[fromCode].logo = "";
+    }
+    syncSeatLockState();
+    loadStaffDashboard();
+  }
+
   function exportTentsListAsImage() {
     const sections = [];
     ZONES.forEach(z => {
@@ -1558,8 +1624,9 @@
         <div>
           <input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Ej. Toma eléctrica / mesas..." onchange="saveStaffNote('${escapeHtml(code)}', this.value)">
         </div>
-        <div style="display:flex; align-items:center; gap:6px; justify-content:flex-end;">
+        <div style="display:flex; align-items:center; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
           <span class="badge-pill badge-apartado">Apartado</span>
+          <button type="button" class="btn-mini-move" onclick="staffMoveStand('${escapeHtml(code)}')">Mover</button>
           <button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(code)}')">Liberar</button>
         </div>
       </div>`;
@@ -1627,7 +1694,7 @@
           btn.className = "booth-btn " + (taken ? "occupied" : hold ? "held" : "free");
           if (taken) {
             btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${POS_NAMES[item]}</small>`;
-            btn.onclick = () => staffReleaseStand(code);
+            btn.onclick = () => staffMoveStand(code);
           } else if (hold) {
             btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">${escapeHtml(hold.brand || "En proceso")}</small>`;
             btn.onclick = () => staffClearHold(code);
@@ -1649,7 +1716,7 @@
       btn.className = "booth-btn " + (taken ? "occupied" : hold ? "held" : "free");
       if (taken) {
         btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${staffCurrentZone.name}</small>`;
-        btn.onclick = () => staffReleaseStand(code);
+        btn.onclick = () => staffMoveStand(code);
       } else if (hold) {
         btn.innerHTML = `<span>${staffCurrentZone.name}</span><small class="half-tag">${escapeHtml(hold.brand || "En proceso")}</small>`;
         btn.onclick = () => staffClearHold(code);
@@ -1750,11 +1817,15 @@
         : `<span style="color:var(--muted);">Sin capture</span>`;
 
       const waUrl = buildWhatsAppReminderUrl(b.brand, seatSummary, rem);
+      const moveBtn = matchedStands.length
+        ? `<button type="button" class="btn-mini-move" onclick="staffMoveStand('${escapeHtml(matchedStands[0].id)}')">Mover puesto</button>`
+        : "";
       const actionBtn = isSolvente
-        ? `<span style="color:var(--muted); font-size:0.75rem;">Sin deuda</span>`
+        ? `<div class="action-stack">${moveBtn || `<span style="color:var(--muted); font-size:0.75rem;">Sin deuda</span>`}</div>`
         : `<div class="action-stack">
             <a class="btn-mini-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">Cobrar por WhatsApp</a>
             <button type="button" class="btn-mini-success" onclick="staffSettleBrandDebt('${escapeHtml(b.brand)}', ${tot}, ${rem})">Marcar solvente</button>
+            ${moveBtn}
           </div>`;
 
       const p34 = Number(b.pago3 || 0) + Number(b.pago4 || 0);
@@ -1952,7 +2023,8 @@
   function updatePaymentSummary() {
     const brandInput = document.getElementById("payBrandInput").value.trim();
     const rec = getBrandSheetRecord(brandInput || loggedInBrandId);
-    const total = rec && Number(rec.totalAmount || 0) > 0 ? Number(rec.totalAmount) : calculateTotalAmount();
+    const hasPrevRecord = Boolean(rec && Number(rec.totalAmount || 0) > 0);
+    const total = hasPrevRecord ? Number(rec.totalAmount) : calculateTotalAmount();
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
     const paidNow = getAmountToPayNow();
     const remaining = Math.max(0, Number((total - prevPaid - paidNow).toFixed(2)));
@@ -1975,13 +2047,36 @@
     document.getElementById("debtBox").classList.toggle("paid-full", remaining === 0);
   }
 
-  function readImageFile(input, onReady) {
+  function readImageFile(input, onReady, maxDim, quality) {
     const f = input.files && input.files[0];
     if (!f) { onReady(null); return; }
+    const limit = maxDim || 1280;
+    const q = quality || 0.82;
     const r = new FileReader();
     r.onload = e => {
-      const url = String(e.target.result || "");
-      onReady({ name: f.name, type: f.type || "image/png", url, base64: url.includes(",") ? url.split(",")[1] : "" });
+      const rawUrl = String(e.target.result || "");
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width || 1;
+        let h = img.height || 1;
+        if (w > limit || h > limit) {
+          if (w >= h) { h = Math.round((h * limit) / w); w = limit; }
+          else { w = Math.round((w * limit) / h); h = limit; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const outMime = (f.type === "image/png" && (f.size || 0) < 900000) ? "image/png" : "image/jpeg";
+        const compressedUrl = canvas.toDataURL(outMime, outMime === "image/jpeg" ? q : undefined);
+        const base64 = compressedUrl.includes(",") ? compressedUrl.split(",")[1] : "";
+        onReady({ name: f.name, type: outMime, url: compressedUrl, base64 });
+      };
+      img.onerror = () => {
+        onReady({ name: f.name, type: f.type || "image/jpeg", url: rawUrl, base64: rawUrl.includes(",") ? rawUrl.split(",")[1] : "" });
+      };
+      img.src = rawUrl;
     };
     r.readAsDataURL(f);
   }
@@ -1992,7 +2087,7 @@
       if (!d) { logoFileName = logoMimeType = logoBase64Data = logoPreviewDataUrl = ""; img.style.display = "none"; txt.textContent = "Sube una imagen de tu logo para mostrarla en el croquis."; return; }
       logoFileName = d.name; logoMimeType = d.type; logoBase64Data = d.base64; logoPreviewDataUrl = d.url;
       img.src = d.url; img.style.display = "block"; txt.textContent = `Logo seleccionado: ${d.name}`;
-    });
+    }, 512, 0.82);
   }
 
   function handleCaptureFile(input) {
@@ -2006,14 +2101,14 @@
       captureFileName = d.name; captureMimeType = d.type; captureBase64Data = d.base64; capturePreviewDataUrl = d.url;
       img.src = d.url; img.style.display = "block"; txt.textContent = `Capture listo: ${d.name}`;
       updatePaymentGate();
-    });
+    }, 1280, 0.82);
   }
 
   function triggerCaptureDownloadForWhatsApp() {
     if (!capturePreviewDataUrl) return;
     const a = document.createElement("a");
     a.href = capturePreviewDataUrl;
-    a.download = captureFileName || "comprobante_pago.png";
+    a.download = captureFileName || "comprobante_pago.jpg";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -2135,7 +2230,7 @@
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
       const brandParam = encodeURIComponent(loggedInBrandId || "");
       tasks.push(
-        fetch(`${APPS_SCRIPT_WEB_APP_URL}?brand=${brandParam}&t=${Date.now}`)
+        fetch(`${APPS_SCRIPT_WEB_APP_URL}?brand=${brandParam}&t=${Date.now()}`)
           .then(r => r.json())
           .then(json => {
             if (json && json.ok) {
@@ -2233,7 +2328,15 @@
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const isHalf = isHalfAndHalfType(t), total = calculateTotalAmount();
     chosenStandSummary.standType = t; chosenStandSummary.furniture = f; chosenStandSummary.pkg = formatPackageLabel(t, f);
-    customAmountOverride = null;
+
+    const activeBrand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
+    const rec = getBrandSheetRecord(activeBrand);
+    const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
+    const newRem = Math.max(0, Number((total - prevPaid).toFixed(2)));
+    customAmountOverride = newRem;
+    const amtInputEl = document.getElementById("payAmountInput");
+    if (amtInputEl) amtInputEl.value = String(newRem);
+
     updatePaymentSummary();
     document.getElementById("mapSumType").textContent = TYPE_LABELS[t] || t;
     document.getElementById("mapSumFurniture").textContent = FURNITURE_LABELS[f] || f;
@@ -2379,9 +2482,10 @@
   async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const rec = getBrandSheetRecord(brand);
-    const t = rec && rec.standType ? rec.standType : document.getElementById("standTypeSelect").value;
-    const f = rec && rec.furniture ? rec.furniture : document.getElementById("furnitureSelect").value;
-    const totalImport = rec && Number(rec.totalAmount || 0) > 0 ? Number(rec.totalAmount) : calculateTotalAmount();
+    const hasPrevRecord = Boolean(rec && Number(rec.totalAmount || 0) > 0);
+    const t = hasPrevRecord && rec.standType ? rec.standType : document.getElementById("standTypeSelect").value;
+    const f = hasPrevRecord && rec.furniture ? rec.furniture : document.getElementById("furnitureSelect").value;
+    const totalImport = hasPrevRecord ? Number(rec.totalAmount) : calculateTotalAmount();
     const amountPaid = getAmountToPayNow();
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
     const remaining = Math.max(0, Number((totalImport - prevPaid - amountPaid).toFixed(2)));
@@ -2479,6 +2583,10 @@
       alert("Este puesto ya fue tomado por otro stand. Elige otro cuadro disponible.");
       clearSelection(); renderMap(); updateSelectionUI(); return;
     }
+    if (halfCode && (isTaken(standsStatus[halfCode]?.status) || isHeldByOther(halfCode))) {
+      alert("El cuadro vecino para el 1/2 cuadro ya está ocupado o en proceso. Elige otro.");
+      halfSlot = null; selectedSlots = [mainCode]; renderMap(); updateSelectionUI(); return;
+    }
 
     stopHoldCountdown();
     const placesText = getFormattedPlaceDescription();
@@ -2486,6 +2594,11 @@
       standsStatus[mainCode].status = "Apartado";
       standsStatus[mainCode].brand = brand;
       standsStatus[mainCode].logo = logoPreviewDataUrl;
+    }
+    if (halfCode && standsStatus[halfCode]) {
+      standsStatus[halfCode].status = "Apartado";
+      standsStatus[halfCode].brand = brand;
+      standsStatus[halfCode].logo = logoPreviewDataUrl;
     }
     delete activeHolds[mainCode];
     if (halfCode) delete activeHolds[halfCode];
@@ -2503,7 +2616,7 @@
         body: JSON.stringify({
           action: "reserve", sessionId: SESSION_ID, zone: currentZone.name,
           codes: mainCode + (halfCode ? ` (+1/2 en ${halfCode})` : ""),
-          codesArray: [mainCode], mainCode, halfCode, places: placesText, standType: t, furniture: f,
+          codesArray: halfCode ? [mainCode, halfCode] : [mainCode], mainCode, halfCode, places: placesText, standType: t, furniture: f,
           totalAmount: total, mode: `${formatPackageLabel(t, f)} ($${total})`,
           brand, category: cat, contact, logoFileName, logoMimeType, logoBase64: logoBase64Data
         })
