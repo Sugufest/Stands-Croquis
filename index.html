@@ -13,7 +13,7 @@
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1120px; margin: 0 auto; }
+    .container { max-width: 1160px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 18px; }
     header h1 { margin: 0 0 6px; font-size: 1.65rem; color: #fff; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
@@ -51,6 +51,23 @@
       margin: 0 0 14px; font-size: 1.15rem; color: #fff;
       border-bottom: 1px solid var(--border); padding-bottom: 8px;
     }
+
+    .brand-status-banner {
+      display: none; background: #132824; border: 1px solid #10b981; color: #d1fae5;
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.45;
+    }
+    .brand-status-banner.active { display: block; }
+    .brand-status-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .btn-pay2 {
+      padding: 6px 12px; border-radius: 7px; border: none; background: var(--selected);
+      color: #111827; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+    }
+
+    .hold-timer-banner {
+      display: none; background: #26183b; border: 1px solid var(--held); color: #f3e8ff;
+      padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.86rem; font-weight: 700; text-align: center;
+    }
+    .hold-timer-banner.active { display: block; }
 
     .croquis-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
     .croquis-fallback {
@@ -228,6 +245,19 @@
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       flex-wrap: wrap; margin-bottom: 14px;
     }
+    .staff-filters-bar {
+      display: grid; grid-template-columns: 1fr 220px auto; gap: 10px; margin-bottom: 14px;
+    }
+    @media (max-width: 760px) { .staff-filters-bar { grid-template-columns: 1fr; } }
+    .staff-filters-bar input, .staff-filters-bar select {
+      padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card-2); color: #fff; font-size: 0.88rem;
+    }
+    .btn-export {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid #38bdf8;
+      background: #0c2a3a; color: #bae6fd; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
+
     .staff-kpis {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;
     }
@@ -238,7 +268,7 @@
     .kpi-label { font-size: 0.78rem; color: var(--muted); }
     .kpi-val { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 4px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table.staff-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 820px; }
+    table.staff-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 860px; }
     table.staff-table th, table.staff-table td {
       padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle;
     }
@@ -253,9 +283,17 @@
       padding: 5px 9px; border-radius: 6px; border: 1px solid #ef4444; background: #331518;
       color: #fca5a5; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
+    .btn-mini-ok {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid #10b981; background: #122e24;
+      color: #86efac; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
     .btn-mini-link {
       padding: 4px 8px; border-radius: 6px; border: 1px solid #3b82f6; background: #162238;
       color: #93c5fd; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: inline-block;
+    }
+    .staff-note-input {
+      width: 100%; min-width: 150px; padding: 5px 7px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.76rem;
     }
 
     .staff-map-toolbar {
@@ -308,7 +346,7 @@
       <div class="card">
         <h2>Iniciar Sesión con ID de Emprendimiento</h2>
         <p class="login-hint">
-          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID para comenzar. Se usará como nombre de tu stand y para identificar tu sesión al reportar el pago y elegir puesto.
+          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID para comenzar. Si ya apartaste stand o reportaste pago antes, verás tu estado actual y podrás reportar tu <strong>PAGO 2</strong>.
         </p>
         <div class="form-group">
           <label for="loginIdInput">ID / Nombre de tu emprendimiento *</label>
@@ -322,14 +360,30 @@
   </section>
 
   <section id="viewPayment" class="view-section">
+    <div class="brand-status-banner" id="brandStatusBanner">
+      <div class="brand-status-top">
+        <div><strong>Estado de tu stand:</strong> <span id="brandStatusHeadline">—</span></div>
+        <button type="button" class="btn-pay2" id="startPay2Btn" onclick="prepareSecondPayment()">Reportar PAGO 2</button>
+      </div>
+      <div id="brandStatusDetails"></div>
+    </div>
+
     <div class="payment-layout">
       <div class="card">
-        <h2>1. Reportar Pago de Alquiler de Stand</h2>
+        <h2 id="paymentFormTitle">1. Reportar Pago de Alquiler de Stand</h2>
         <div class="bank-box" id="bankDetailsBox"></div>
 
         <div class="form-group">
           <label for="payBrandInput">Nombre de tu Stand / Marca (ID) *</label>
           <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Nombre de tu emprendimiento" oninput="syncBrandName(this.value)">
+        </div>
+
+        <div class="form-group">
+          <label for="installmentSelect">Concepto / Cuota</label>
+          <select id="installmentSelect" onchange="updatePaymentSummary()">
+            <option value="PAGO 1">PAGO 1 (Abono inicial)</option>
+            <option value="PAGO 2">PAGO 2 (Segunda cuota / Saldo)</option>
+          </select>
         </div>
 
         <div class="form-group">
@@ -403,7 +457,7 @@
         </div>
 
         <div class="form-group">
-          <label for="payCaptureFile">Capture del pago (obligatorio para elegir puesto) *</label>
+          <label for="payCaptureFile">Capture del pago (obligatorio) *</label>
           <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
           <div class="logo-preview-row">
             <img id="capturePreviewImg" alt="Vista previa del capture">
@@ -424,6 +478,7 @@
       <div class="card">
         <h2>Resumen de Tu Stand y Saldo</h2>
         <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
+        <div class="summary-row"><span>Concepto:</span><strong id="sumInstallment">PAGO 1</strong></div>
         <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
         <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
         <div class="summary-row"><span>Monto total:</span><strong id="sumTotal">$40.00</strong></div>
@@ -441,6 +496,7 @@
   </section>
 
   <section id="viewMap" class="view-section">
+    <div class="hold-timer-banner" id="holdTimerBanner"></div>
     <div class="grid-layout">
       <div class="card">
         <h2>1. Croquis General</h2>
@@ -505,6 +561,7 @@
       <div class="staff-header-bar">
         <h2 style="margin:0; border:none; padding:0;">Panel de Administración — Staff Sugu Fest</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-export" onclick="exportAssemblySheet()">Exportar Lista de Montaje</button>
           <button type="button" class="btn-secondary" onclick="loadStaffDashboard()">Actualizar datos</button>
           <button type="button" class="btn-mini-danger" onclick="exitStaffPanel()">Cerrar sesión Staff</button>
         </div>
@@ -517,6 +574,16 @@
         <div class="kpi-card"><div class="kpi-label">Saldo por Cobrar</div><div class="kpi-val" id="kpiDebt">$0.00</div></div>
       </div>
 
+      <div class="staff-filters-bar">
+        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, referencia o contacto..." oninput="applyStaffFilters()">
+        <select id="staffDebtFilter" onchange="applyStaffFilters()">
+          <option value="all">Todos los pagos / stands</option>
+          <option value="debt">Solo con deuda pendiente (Restante &gt; $0)</option>
+          <option value="solvent">Solo solventes (Restante = $0)</option>
+        </select>
+        <button type="button" class="btn-secondary" onclick="clearStaffFilters()">Limpiar filtros</button>
+      </div>
+
       <div class="status-note" id="staffStatusMsg" style="margin-bottom:12px;"></div>
 
       <h2>Solicitudes y Pagos Reportados</h2>
@@ -526,14 +593,15 @@
             <tr>
               <th>Fecha</th>
               <th>Marca / ID</th>
-              <th>Modalidad</th>
+              <th>Concepto / Modalidad</th>
               <th>Total</th>
               <th>Abonado</th>
               <th>Restante</th>
               <th>Método / Ref.</th>
               <th>Contacto</th>
               <th>Capture</th>
-              <th class="th-preview">Vista Toldo / Posición</th>
+              <th>Vista Toldo</th>
+              <th>Acción Saldo</th>
             </tr>
           </thead>
           <tbody id="staffPaymentsBody"></tbody>
@@ -550,7 +618,7 @@
         <div class="staff-slot-roster" id="staffZoneRoster"></div>
       </div>
 
-      <h2>Puestos Ocupados y Bloqueos Activos</h2>
+      <h2>Puestos Ocupados, Bloqueos y Notas Internas</h2>
       <div class="table-wrap">
         <table class="staff-table">
           <thead>
@@ -559,6 +627,7 @@
               <th>Zona / Posición</th>
               <th>Estado</th>
               <th>Emprendimiento</th>
+              <th>Nota Interna Staff</th>
               <th>Acción Staff</th>
             </tr>
           </thead>
@@ -593,8 +662,9 @@
   const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS9xMhSxjdN0MR9Z-DjWL7Un0CfnpfBl251NAvDVTe2fR0zYFUGXvnFjgnLFehZ7eNHx8Gv8ZkmBvLe/pub?gid=538464585&single=true&output=csv";
   const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz9SR1V4q43RaEHHslTkwgjuhDhaVj2uLUe1rcqUlKRBW2qSz0LE64yxx65aAldgOO50w/exec";
   const WHATSAPP_NUMBER = "584248616133";
-  const DEFAULT_INSTALLMENT = "PAGO 1";
   const SESSION_ID = "sess_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  const STAFF_NOTES_STORAGE_KEY = "sugufest_staff_notes_v1";
+  const STAFF_SETTLED_STORAGE_KEY = "sugufest_staff_settled_v1";
 
   const PAYMENT_INFO = {
     pagoMovil: "Banco: XXXXX | Teléfono: XXXXXXXXX | C.I./RIF: V-XXXXXXXX",
@@ -631,41 +701,137 @@
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
   let captureFileName = "", captureMimeType = "", captureBase64Data = "";
   let loggedInBrandId = "", paymentVerified = false, lastPaymentReport = null;
-  let staffSessionPassword = "", staffCurrentZone = ZONES[0], staffStandsCache = [], staffHoldsCache = {};
+  let staffSessionPassword = "", staffCurrentZone = ZONES[0], staffStandsCache = [], staffHoldsCache = {}, staffPaymentsCache = [];
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
+  let myHoldExpiresAt = 0, holdCountdownInterval = null;
+
+  function loadLocalJson(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch (_) { return fallback; }
+  }
+  function saveLocalJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  let staffNotesMap = loadLocalJson(STAFF_NOTES_STORAGE_KEY, {});
+  let staffSettledBrands = new Set(loadLocalJson(STAFF_SETTLED_STORAGE_KEY, []));
 
   function isFoodStandType(v) { return v === "Basico (Comida)" || v === "Avanzado (comida)"; }
   function isHalfAndHalfType(v) { return v === "Avanzado" || v === "Avanzado (comida)"; }
   function formatMoney(v) { return `$${(Number(v) || 0).toFixed(2)}`; }
   function isTaken(s) { const low = (s || "").toLowerCase(); return low === "ocupado" || low === "apartado"; }
-
   function escapeHtml(str) {
     return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
   }
 
-  function openStaffModal() {
-    if (staffSessionPassword) {
-      showStaffSection();
-      loadStaffDashboard();
+  function startHoldCountdown(expiresAt) {
+    myHoldExpiresAt = Number(expiresAt || 0);
+    if (holdCountdownInterval) clearInterval(holdCountdownInterval);
+    const banner = document.getElementById("holdTimerBanner");
+    if (!myHoldExpiresAt || myHoldExpiresAt <= Date.now()) {
+      if (banner) { banner.classList.remove("active"); banner.textContent = ""; }
       return;
     }
+    const tick = () => {
+      const remMs = myHoldExpiresAt - Date.now();
+      if (remMs <= 0) {
+        clearInterval(holdCountdownInterval);
+        holdCountdownInterval = null;
+        myHoldExpiresAt = 0;
+        clearSelection();
+        renderMap();
+        updateSelectionUI();
+        if (banner) {
+          banner.classList.add("active");
+          banner.textContent = "El tiempo de bloqueo (10 min) expiró. Toca de nuevo un cuadro libre si aún sigue disponible.";
+        }
+        return;
+      }
+      const totalSec = Math.floor(remMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      if (banner) {
+        banner.classList.add("active");
+        banner.textContent = `Tienes ${mins}:${secs} min para confirmar tu puesto antes de que el bloqueo temporal expire.`;
+      }
+    };
+    tick();
+    holdCountdownInterval = setInterval(tick, 1000);
+  }
+
+  function stopHoldCountdown() {
+    if (holdCountdownInterval) { clearInterval(holdCountdownInterval); holdCountdownInterval = null; }
+    myHoldExpiresAt = 0;
+    const banner = document.getElementById("holdTimerBanner");
+    if (banner) { banner.classList.remove("active"); banner.textContent = ""; }
+  }
+
+  function updateBrandStatusBanner() {
+    const banner = document.getElementById("brandStatusBanner");
+    if (!banner || !loggedInBrandId) {
+      if (banner) banner.classList.remove("active");
+      return;
+    }
+    const target = loggedInBrandId.trim().toLowerCase();
+    const matchedStands = Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
+    const matchedPayments = staffPaymentsCache.filter(p => String(p.brand || "").trim().toLowerCase() === target);
+    const isSettled = staffSettledBrands.has(target);
+
+    if (!matchedStands.length && !matchedPayments.length) {
+      banner.classList.remove("active");
+      return;
+    }
+
+    const placeText = matchedStands.length
+      ? matchedStands.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ")
+      : "Pendiente por elegir en el mapa";
+
+    const latestPay = matchedPayments[0] || null;
+    const totalVal = latestPay ? Number(latestPay.totalAmount || 0) : calculateTotalAmount();
+    const paidSum = matchedPayments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+    const debtVal = isSettled ? 0 : (latestPay ? Math.max(0, Number(latestPay.remainingAmount ?? (totalVal - paidSum))) : Math.max(0, totalVal - paidSum));
+
+    banner.classList.add("active");
+    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText}`;
+    document.getElementById("brandStatusDetails").innerHTML =
+      `Total stand: <strong>${formatMoney(totalVal)}</strong> · Llevas abonado: <strong>${formatMoney(paidSum)}</strong> · Saldo pendiente: <strong>${formatMoney(debtVal)}</strong>`;
+
+    const pay2Btn = document.getElementById("startPay2Btn");
+    pay2Btn.style.display = debtVal > 0 ? "inline-block" : "none";
+    pay2Btn.dataset.debt = String(debtVal);
+    pay2Btn.dataset.total = String(totalVal);
+    pay2Btn.dataset.place = placeText;
+  }
+
+  function prepareSecondPayment() {
+    const btn = document.getElementById("startPay2Btn");
+    const debt = parseFloat(btn.dataset.debt || "0") || 0;
+    const total = parseFloat(btn.dataset.total || "0") || 0;
+    const place = btn.dataset.place || "Puesto ya asignado";
+
+    document.getElementById("installmentSelect").value = "PAGO 2";
+    document.getElementById("paymentFormTitle").textContent = "1. Reportar PAGO 2 (Segunda Cuota / Saldo)";
+    if (total > 0) document.getElementById("payTotalImport").value = total.toFixed(2).replace(/\.00$/, "");
+    if (debt > 0) document.getElementById("payAmount").value = debt.toFixed(2).replace(/\.00$/, "");
+    chosenStandSummary.place = place;
+    updatePaymentSummary();
+    document.getElementById("payReference").focus();
+  }
+
+  function openStaffModal() {
+    if (staffSessionPassword) { showStaffSection(); loadStaffDashboard(); return; }
     document.getElementById("staffPwdInput").value = "";
     document.getElementById("staffModalError").style.display = "none";
     document.getElementById("staffPasswordModal").classList.add("open");
     setTimeout(() => document.getElementById("staffPwdInput").focus(), 50);
   }
-
-  function closeStaffModal() {
-    document.getElementById("staffPasswordModal").classList.remove("open");
-  }
-
+  function closeStaffModal() { document.getElementById("staffPasswordModal").classList.remove("open"); }
   function showStaffSection() {
     document.getElementById("viewLogin").classList.remove("active");
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("viewMap").classList.remove("active");
     document.getElementById("viewStaff").classList.add("active");
   }
-
   function exitStaffPanel() {
     staffSessionPassword = "";
     document.getElementById("viewStaff").classList.remove("active");
@@ -677,26 +843,15 @@
     const pwd = document.getElementById("staffPwdInput").value.trim();
     const errEl = document.getElementById("staffModalError");
     const btn = document.getElementById("staffLoginSubmitBtn");
-    if (!pwd) {
-      errEl.textContent = "Ingresa la contraseña del staff.";
-      errEl.style.display = "block";
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "Verificando...";
-    errEl.style.display = "none";
+    if (!pwd) { errEl.textContent = "Ingresa la contraseña del staff."; errEl.style.display = "block"; return; }
+    btn.disabled = true; btn.textContent = "Verificando..."; errEl.style.display = "none";
     try {
       const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "staff_dashboard", password: pwd })
       });
       const data = await res.json();
-      if (!data.ok) {
-        errEl.textContent = data.message || "Contraseña incorrecta.";
-        errEl.style.display = "block";
-        return;
-      }
+      if (!data.ok) { errEl.textContent = data.message || "Contraseña incorrecta."; errEl.style.display = "block"; return; }
       staffSessionPassword = pwd;
       closeStaffModal();
       showStaffSection();
@@ -705,8 +860,7 @@
       errEl.textContent = "No se pudo conectar con Apps Script. Verifica la implementación.";
       errEl.style.display = "block";
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Entrar";
+      btn.disabled = false; btn.textContent = "Entrar";
     }
   }
 
@@ -716,19 +870,101 @@
     statusEl.textContent = "Actualizando solicitudes y estado de stands...";
     try {
       const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "staff_dashboard", password: staffSessionPassword })
       });
       const data = await res.json();
-      if (!data.ok) {
-        statusEl.textContent = data.message || "Error al cargar datos.";
-        return;
-      }
+      if (!data.ok) { statusEl.textContent = data.message || "Error al cargar datos."; return; }
       renderStaffDashboardData(data);
     } catch (e) {
       statusEl.textContent = "Error de conexión al actualizar.";
     }
+  }
+
+  function getEffectiveRemaining(payment) {
+    const bKey = String(payment.brand || "").trim().toLowerCase();
+    if (staffSettledBrands.has(bKey)) return 0;
+    return Math.max(0, Number(payment.remainingAmount || 0));
+  }
+
+  function markBrandSolvent(brandName) {
+    const bKey = String(brandName || "").trim().toLowerCase();
+    if (!bKey) return;
+    staffSettledBrands.add(bKey);
+    saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
+    renderStaffDashboardData({ payments: staffPaymentsCache, stands: staffStandsCache, holds: staffHoldsCache });
+    updateBrandStatusBanner();
+  }
+
+  function reopenBrandDebt(brandName) {
+    const bKey = String(brandName || "").trim().toLowerCase();
+    staffSettledBrands.delete(bKey);
+    saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
+    renderStaffDashboardData({ payments: staffPaymentsCache, stands: staffStandsCache, holds: staffHoldsCache });
+    updateBrandStatusBanner();
+  }
+
+  function saveStaffNote(code, noteText) {
+    const clean = String(noteText || "").trim();
+    if (clean) staffNotesMap[code] = clean;
+    else delete staffNotesMap[code];
+    saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
+    const statusEl = document.getElementById("staffStatusMsg");
+    if (statusEl) statusEl.textContent = `Nota guardada para ${code}.`;
+  }
+
+  function clearStaffFilters() {
+    document.getElementById("staffSearchInput").value = "";
+    document.getElementById("staffDebtFilter").value = "all";
+    applyStaffFilters();
+  }
+
+  function applyStaffFilters() {
+    renderStaffDashboardData({ payments: staffPaymentsCache, stands: staffStandsCache, holds: staffHoldsCache });
+  }
+
+  function exportAssemblySheet() {
+    const lines = ["SUGU FEST — LISTA DE MONTAJE Y ACREDITACIÓN", "==============================================", ""];
+    ZONES.forEach(z => {
+      const zoneItems = [];
+      if (z.type === "tent") {
+        for (let i = 1; i <= 8; i++) {
+          if (DISABLED_SLOTS.has(i)) continue;
+          const code = `${z.id}-${i}`;
+          const st = getStandRecordByCode(code);
+          if (isTaken(st.status) && st.brand) {
+            zoneItems.push({ code, pos: POS_NAMES[i], brand: st.brand });
+          }
+        }
+      } else {
+        const st = getStandRecordByCode(z.id);
+        if (isTaken(st.status) && st.brand) {
+          zoneItems.push({ code: z.id, pos: z.name, brand: st.brand });
+        }
+      }
+
+      if (zoneItems.length) {
+        lines.push(`[${z.name.toUpperCase()}]`);
+        zoneItems.forEach(item => {
+          const bLow = item.brand.toLowerCase();
+          const p = staffPaymentsCache.find(x => String(x.brand || "").trim().toLowerCase() === bLow);
+          const rem = p ? getEffectiveRemaining(p) : 0;
+          const note = staffNotesMap[item.code] || "Sin nota";
+          const pkg = p ? `${p.standType} / ${p.furniture}` : "—";
+          const contact = p ? p.contact : "—";
+          lines.push(`- ${item.code} (${item.pos}): ${item.brand} | ${pkg} | Contacto: ${contact} | Saldo: ${formatMoney(rem)} | Nota: ${note}`);
+        });
+        lines.push("");
+      }
+    });
+
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "SuguFest_Lista_Montaje.txt";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function renderStaffZoneTabs() {
@@ -740,11 +976,7 @@
       b.type = "button";
       b.className = "zone-btn" + (z.id === staffCurrentZone.id ? " active" : "");
       b.textContent = z.name;
-      b.onclick = () => {
-        staffCurrentZone = z;
-        renderStaffZoneTabs();
-        renderStaffFullZoneMap();
-      };
+      b.onclick = () => { staffCurrentZone = z; renderStaffZoneTabs(); renderStaffFullZoneMap(); };
       el.appendChild(b);
     });
   }
@@ -778,24 +1010,19 @@
         singleLabel = code;
       }
     });
-
     if (parsedTentSlots.size > 0) {
       let cells = "";
       [1, 2, 3, 4, "CENTER", 5, 6, 7, 8].forEach(item => {
-        if (item === "CENTER") {
-          cells += `<div class="tent-center">Toldo</div>`;
-        } else if (DISABLED_SLOTS.has(item)) {
-          cells += `<button type="button" class="booth-btn disabled-slot" disabled>—</button>`;
-        } else {
+        if (item === "CENTER") cells += `<div class="tent-center">Toldo</div>`;
+        else if (DISABLED_SLOTS.has(item)) cells += `<button type="button" class="booth-btn disabled-slot" disabled>—</button>`;
+        else {
           const hit = parsedTentSlots.has(item);
           cells += `<button type="button" class="booth-btn ${hit ? "staff-highlight" : "free"}" disabled>${POS_NAMES[item].split(" ")[0]}</button>`;
         }
       });
       return `<div class="tent-box micro-staff"><div class="tent-grid">${cells}</div></div><div style="font-size:0.72rem; color:#fde68a; margin-top:3px; font-weight:700;">${escapeHtml(assignedCodes.join(", "))}</div>`;
     }
-    if (singleLabel) {
-      return `<span class="single-micro-badge">${escapeHtml(singleLabel)}</span>`;
-    }
+    if (singleLabel) return `<span class="single-micro-badge">${escapeHtml(singleLabel)}</span>`;
     return `<span style="color:var(--muted); font-size:0.75rem;">Sin puesto aún</span>`;
   }
 
@@ -807,36 +1034,23 @@
     const canvas = document.getElementById("staffZoneMapCanvas");
     const roster = document.getElementById("staffZoneRoster");
     if (!canvas || !roster) return;
-
     canvas.innerHTML = "";
     const rosterRows = [];
 
     if (staffCurrentZone.type === "tent") {
-      const box = document.createElement("div");
-      box.className = "tent-box";
-      const grid = document.createElement("div");
-      grid.className = "tent-grid";
-
+      const box = document.createElement("div"); box.className = "tent-box";
+      const grid = document.createElement("div"); grid.className = "tent-grid";
       [1, 2, 3, 4, "CENTER", 5, 6, 7, 8].forEach(item => {
         if (item === "CENTER") {
-          const ctr = document.createElement("div");
-          ctr.className = "tent-center";
-          ctr.textContent = staffCurrentZone.name;
-          grid.appendChild(ctr);
+          const ctr = document.createElement("div"); ctr.className = "tent-center"; ctr.textContent = staffCurrentZone.name; grid.appendChild(ctr);
         } else if (DISABLED_SLOTS.has(item)) {
-          const d = document.createElement("button");
-          d.type = "button";
-          d.className = "booth-btn disabled-slot";
-          d.disabled = true;
-          d.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`;
-          grid.appendChild(d);
+          const d = document.createElement("button"); d.type = "button"; d.className = "booth-btn disabled-slot"; d.disabled = true;
+          d.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`; grid.appendChild(d);
         } else {
-          const code = `${staffCurrentZone.id}-${item}`;
-          const st = getStandRecordByCode(code);
+          const code = `${staffCurrentZone.id}-${item}`, st = getStandRecordByCode(code);
           const taken = isTaken(st.status);
           const hold = !taken && staffHoldsCache[code] && Number(staffHoldsCache[code].expiresAt || 0) > Date.now() ? staffHoldsCache[code] : null;
-          const btn = document.createElement("button");
-          btn.type = "button";
+          const btn = document.createElement("button"); btn.type = "button";
           btn.className = "booth-btn " + (taken ? "occupied" : hold ? "held" : "free");
           if (taken) {
             btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${POS_NAMES[item]}</small>`;
@@ -853,17 +1067,12 @@
           grid.appendChild(btn);
         }
       });
-      box.appendChild(grid);
-      canvas.appendChild(box);
+      box.appendChild(grid); canvas.appendChild(box);
     } else {
-      const code = staffCurrentZone.id;
-      const st = getStandRecordByCode(code);
-      const taken = isTaken(st.status);
+      const code = staffCurrentZone.id, st = getStandRecordByCode(code), taken = isTaken(st.status);
       const hold = !taken && staffHoldsCache[code] && Number(staffHoldsCache[code].expiresAt || 0) > Date.now() ? staffHoldsCache[code] : null;
-      const wrap = document.createElement("div");
-      wrap.className = "single-zone-wrap";
-      const btn = document.createElement("button");
-      btn.type = "button";
+      const wrap = document.createElement("div"); wrap.className = "single-zone-wrap";
+      const btn = document.createElement("button"); btn.type = "button";
       btn.className = "booth-btn " + (taken ? "occupied" : hold ? "held" : "free");
       if (taken) {
         btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${staffCurrentZone.name}</small>`;
@@ -877,8 +1086,7 @@
         btn.innerHTML = `<span>${staffCurrentZone.name}</span><small class="half-tag">Libre</small>`;
         rosterRows.push({ code, pos: staffCurrentZone.name, badge: `<span class="badge-pill badge-libre">Libre</span>`, who: "Disponible", action: `<span style="color:var(--muted); font-size:0.75rem;">—</span>` });
       }
-      wrap.appendChild(btn);
-      canvas.appendChild(wrap);
+      wrap.appendChild(btn); canvas.appendChild(wrap);
     }
 
     roster.innerHTML = `<h3>Detalle de ${escapeHtml(staffCurrentZone.name)}</h3>` + rosterRows.map(r => `
@@ -893,13 +1101,17 @@
     const payments = Array.isArray(data.payments) ? data.payments : [];
     const stands = Array.isArray(data.stands) ? data.stands : [];
     const holds = data.holds || {};
+    staffPaymentsCache = payments;
     staffStandsCache = stands;
     staffHoldsCache = holds;
+
+    const searchQ = (document.getElementById("staffSearchInput")?.value || "").trim().toLowerCase();
+    const debtFilter = document.getElementById("staffDebtFilter")?.value || "all";
 
     let totalPaid = 0, totalDebt = 0;
     payments.forEach(p => {
       totalPaid += Number(p.amount || 0);
-      totalDebt += Number(p.remainingAmount || 0);
+      totalDebt += getEffectiveRemaining(p);
     });
 
     const occupiedList = stands.filter(s => isTaken(s.status));
@@ -911,26 +1123,44 @@
     document.getElementById("kpiDebt").textContent = formatMoney(totalDebt);
     document.getElementById("staffStatusMsg").textContent = `Última actualización: ${new Date().toLocaleTimeString()}`;
 
+    const filteredPayments = payments.filter(p => {
+      const rem = getEffectiveRemaining(p);
+      if (debtFilter === "debt" && rem <= 0) return false;
+      if (debtFilter === "solvent" && rem > 0) return false;
+      if (!searchQ) return true;
+      const assigned = findBrandAssignments(p.brand, stands, holds).map(a => a.code).join(" ").toLowerCase();
+      const hay = `${p.brand || ""} ${p.reference || ""} ${p.contact || ""} ${p.standType || ""} ${assigned}`.toLowerCase();
+      return hay.includes(searchQ);
+    });
+
     const payBody = document.getElementById("staffPaymentsBody");
-    if (!payments.length) {
-      payBody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--muted);">Aún no hay pagos reportados.</td></tr>`;
+    if (!filteredPayments.length) {
+      payBody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay registros que coincidan con el filtro.</td></tr>`;
     } else {
-      payBody.innerHTML = payments.map(p => {
+      payBody.innerHTML = filteredPayments.map(p => {
         const capBtn = p.captureUrl && p.captureUrl.startsWith("http")
           ? `<a class="btn-mini-link" href="${escapeHtml(p.captureUrl)}" target="_blank" rel="noopener">Ver capture</a>`
           : `<span style="color:var(--muted)">${escapeHtml(p.captureUrl || "—")}</span>`;
         const assigned = findBrandAssignments(p.brand, stands, holds).map(a => a.code);
+        const rem = getEffectiveRemaining(p);
+        const bKey = String(p.brand || "").trim().toLowerCase();
+        const isSettled = staffSettledBrands.has(bKey);
+        const settleBtn = rem > 0
+          ? `<button type="button" class="btn-mini-ok" onclick="markBrandSolvent('${escapeHtml(p.brand)}')">Marcar solvente</button>`
+          : (isSettled ? `<button type="button" class="btn-secondary" style="padding:4px 7px; font-size:0.72rem;" onclick="reopenBrandDebt('${escapeHtml(p.brand)}')">Reabrir saldo</button>` : `<span style="color:#86efac; font-size:0.75rem; font-weight:700;">Al día</span>`);
+
         return `<tr>
           <td>${escapeHtml(p.date)}</td>
           <td><strong>${escapeHtml(p.brand)}</strong></td>
-          <td>${escapeHtml(p.standType)}<br><small style="color:var(--muted)">${escapeHtml(p.furniture)}</small></td>
+          <td><strong>${escapeHtml(p.installment || "PAGO 1")}</strong> · ${escapeHtml(p.standType)}<br><small style="color:var(--muted)">${escapeHtml(p.furniture)}</small></td>
           <td>${formatMoney(p.totalAmount)}</td>
           <td style="color:#86efac; font-weight:700;">${formatMoney(p.amount)} (${escapeHtml(p.percentage)})</td>
-          <td style="color:#fca5a5; font-weight:700;">${formatMoney(p.remainingAmount)}</td>
+          <td style="color:${rem > 0 ? "#fca5a5" : "#86efac"}; font-weight:700;">${formatMoney(rem)}</td>
           <td>${escapeHtml(p.method)}<br><small style="color:var(--muted)">Ref: ${escapeHtml(p.reference)}</small></td>
           <td>${escapeHtml(p.contact)}</td>
           <td>${capBtn}</td>
           <td>${buildRowMicroTentHtml(assigned)}</td>
+          <td>${settleBtn}</td>
         </tr>`;
       }).join("");
     }
@@ -941,52 +1171,54 @@
     const standsBody = document.getElementById("staffStandsBody");
     const rowsHtml = [];
 
-    occupiedList.forEach(s => {
-      rowsHtml.push(`<tr>
-        <td><strong>${escapeHtml(s.id)}</strong></td>
-        <td>${escapeHtml(s.zone)} — ${escapeHtml(s.label)}</td>
-        <td><span class="badge-pill badge-apartado">Apartado</span></td>
-        <td>${escapeHtml(s.brand || "—")}</td>
-        <td><button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(s.id)}')">Liberar puesto</button></td>
-      </tr>`);
-    });
+    occupiedList
+      .filter(s => !searchQ || `${s.id} ${s.zone} ${s.label} ${s.brand} ${staffNotesMap[s.id] || ""}`.toLowerCase().includes(searchQ))
+      .forEach(s => {
+        const noteVal = staffNotesMap[s.id] || "";
+        rowsHtml.push(`<tr>
+          <td><strong>${escapeHtml(s.id)}</strong></td>
+          <td>${escapeHtml(s.zone)} — ${escapeHtml(s.label)}</td>
+          <td><span class="badge-pill badge-apartado">Apartado</span></td>
+          <td>${escapeHtml(s.brand || "—")}</td>
+          <td><input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Ej. Toma eléctrica / mesas..." onchange="saveStaffNote('${escapeHtml(s.id)}', this.value)"></td>
+          <td><button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(s.id)}')">Liberar puesto</button></td>
+        </tr>`);
+      });
 
-    holdCodes.forEach(code => {
-      const h = holds[code];
-      const minsLeft = Math.max(1, Math.ceil((Number(h.expiresAt || 0) - Date.now()) / 60000));
-      rowsHtml.push(`<tr>
-        <td><strong>${escapeHtml(code)}</strong></td>
-        <td>Bloqueo temporal</td>
-        <td><span class="badge-pill badge-hold">En proceso (${minsLeft} min)</span></td>
-        <td>${escapeHtml(h.brand || "En proceso")}</td>
-        <td><button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar bloqueo</button></td>
-      </tr>`);
-    });
+    holdCodes
+      .filter(code => !searchQ || `${code} ${holds[code]?.brand || ""}`.toLowerCase().includes(searchQ))
+      .forEach(code => {
+        const h = holds[code];
+        const minsLeft = Math.max(1, Math.ceil((Number(h.expiresAt || 0) - Date.now()) / 60000));
+        const noteVal = staffNotesMap[code] || "";
+        rowsHtml.push(`<tr>
+          <td><strong>${escapeHtml(code)}</strong></td>
+          <td>Bloqueo temporal</td>
+          <td><span class="badge-pill badge-hold">En proceso (${minsLeft} min)</span></td>
+          <td>${escapeHtml(h.brand || "En proceso")}</td>
+          <td><input type="text" class="staff-note-input" value="${escapeHtml(noteVal)}" placeholder="Nota interna..." onchange="saveStaffNote('${escapeHtml(code)}', this.value)"></td>
+          <td><button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar bloqueo</button></td>
+        </tr>`);
+      });
 
     standsBody.innerHTML = rowsHtml.length
       ? rowsHtml.join("")
-      : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">Todos los puestos están libres y sin bloqueos activos.</td></tr>`;
+      : `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No hay puestos o bloqueos que coincidan con el filtro.</td></tr>`;
   }
 
   async function staffReleaseStand(code) {
     if (!confirm(`¿Seguro que deseas liberar el puesto ${code} y volverlo a poner Libre?`)) return;
     await fetch(APPS_SCRIPT_WEB_APP_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "staff_release_stand", password: staffSessionPassword, code })
     });
-    if (standsStatus[code]) {
-      standsStatus[code].status = "Libre";
-      standsStatus[code].brand = "";
-      standsStatus[code].logo = "";
-    }
+    if (standsStatus[code]) { standsStatus[code].status = "Libre"; standsStatus[code].brand = ""; standsStatus[code].logo = ""; }
     loadStaffDashboard();
   }
 
   async function staffClearHold(code) {
     await fetch(APPS_SCRIPT_WEB_APP_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "staff_clear_hold", password: staffSessionPassword, code })
     });
     delete activeHolds[code];
@@ -1024,9 +1256,10 @@
     if (document.getElementById("brandName").value !== val) document.getElementById("brandName").value = val;
     chosenStandSummary.brand = clean;
     updatePaymentSummary();
+    updateBrandStatusBanner();
   }
 
-  function loginWithBrandId() {
+  async function loginWithBrandId() {
     const rawId = document.getElementById("loginIdInput").value.trim();
     if (!rawId) {
       alert("Escribe el nombre de tu emprendimiento como ID para iniciar sesión.");
@@ -1038,11 +1271,15 @@
     document.getElementById("mainNav").classList.add("active");
     document.getElementById("viewLogin").classList.remove("active");
     switchView("payment");
+    await refreshRemoteState();
+    updateBrandStatusBanner();
   }
 
   function logoutBrandSession() {
-    loggedInBrandId = "";
-    paymentVerified = false;
+    loggedInBrandId = ""; paymentVerified = false; stopHoldCountdown();
+    document.getElementById("installmentSelect").value = "PAGO 1";
+    document.getElementById("paymentFormTitle").textContent = "1. Reportar Pago de Alquiler de Stand";
+    document.getElementById("brandStatusBanner").classList.remove("active");
     document.getElementById("sessionBar").classList.remove("active");
     document.getElementById("mainNav").classList.remove("active");
     document.getElementById("viewPayment").classList.remove("active");
@@ -1072,14 +1309,8 @@
     const msg = getMissingRequirementMessage();
     const payAlert = document.getElementById("payGateAlert");
     const mapAlert = document.getElementById("mapGateAlert");
-    if (payAlert) {
-      payAlert.textContent = (!hasRef || !hasCap) ? msg : "";
-      payAlert.style.display = (!hasRef || !hasCap) ? "block" : "none";
-    }
-    if (mapAlert) {
-      mapAlert.textContent = msg;
-      mapAlert.style.display = msg ? "block" : "none";
-    }
+    if (payAlert) { payAlert.textContent = (!hasRef || !hasCap) ? msg : ""; payAlert.style.display = (!hasRef || !hasCap) ? "block" : "none"; }
+    if (mapAlert) { mapAlert.textContent = msg; mapAlert.style.display = msg ? "block" : "none"; }
     updateSelectionUI();
   }
 
@@ -1096,10 +1327,12 @@
 
   function updatePaymentSummary() {
     const brandInput = document.getElementById("payBrandInput").value.trim();
+    const inst = document.getElementById("installmentSelect")?.value || "PAGO 1";
     const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const paid = parseFloat(document.getElementById("payAmount").value) || 0;
     const remaining = Math.max(0, total - paid);
     document.getElementById("sumBrand").textContent = brandInput || loggedInBrandId || chosenStandSummary.brand || "Por definir";
+    document.getElementById("sumInstallment").textContent = inst;
     document.getElementById("sumPlace").textContent = chosenStandSummary.place;
     document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
     document.getElementById("sumTotal").textContent = formatMoney(total);
@@ -1146,10 +1379,8 @@
     readImageFile(input, d => {
       if (!d) {
         captureFileName = captureMimeType = captureBase64Data = "";
-        img.style.display = "none";
-        txt.textContent = "Debes adjuntar el capture del pago para poder continuar.";
-        updatePaymentGate();
-        return;
+        img.style.display = "none"; txt.textContent = "Debes adjuntar el capture del pago para poder continuar.";
+        updatePaymentGate(); return;
       }
       captureFileName = d.name; captureMimeType = d.type; captureBase64Data = d.base64;
       img.src = d.url; img.style.display = "block"; txt.textContent = `Capture listo: ${d.name}`;
@@ -1159,23 +1390,15 @@
 
   function switchView(viewName) {
     if (!loggedInBrandId) { logoutBrandSession(); return; }
-    if (viewName === "map" && !paymentVerified) {
-      alert(getMissingRequirementMessage());
-      updatePaymentGate();
-      return;
-    }
+    if (viewName === "map" && !paymentVerified) { alert(getMissingRequirementMessage()); updatePaymentGate(); return; }
     document.getElementById("viewLogin").classList.remove("active");
     document.getElementById("viewStaff").classList.remove("active");
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
-    if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); }
-    else {
-      syncActiveZoneWithStandType();
-      renderMap(); updateSelectionUI(); updatePaymentGate();
-      refreshRemoteState();
-    }
+    if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); updateBrandStatusBanner(); }
+    else { syncActiveZoneWithStandType(); renderMap(); updateSelectionUI(); updatePaymentGate(); refreshRemoteState(); }
   }
 
   function calculateTotalAmount() {
@@ -1281,25 +1504,29 @@
     await Promise.all(tasks);
     if (document.getElementById("viewMap").classList.contains("active")) renderMap();
     refreshBrandSuggestions();
+    updateBrandStatusBanner();
   }
 
   function sendHoldInBackground(code, brand, rollbackFn) {
     if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http") || !code) return;
-    activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: Date.now() + 600000 };
+    const localExp = Date.now() + 600000;
+    activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: localExp };
+    startHoldCountdown(localExp);
     fetch(APPS_SCRIPT_WEB_APP_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "hold", code, sessionId: SESSION_ID, brand })
     })
       .then(r => r.json())
       .then(data => {
         if (!data.ok) {
           delete activeHolds[code];
+          stopHoldCountdown();
           if (typeof rollbackFn === "function") rollbackFn();
           refreshRemoteState();
           alert(data.message || "Otro stand eligió ese puesto un segundo antes.");
         } else if (data.expiresAt) {
           activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: data.expiresAt };
+          startHoldCountdown(data.expiresAt);
         }
       })
       .catch(() => {});
@@ -1326,7 +1553,7 @@
       b.onclick = () => {
         if (mainSlot !== null && currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${mainSlot}`);
         if (halfSlot !== null && currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${halfSlot}`);
-        currentZone = z; clearSelection(); updateSelectionUI(); renderTabs(); renderMap();
+        currentZone = z; clearSelection(); stopHoldCountdown(); updateSelectionUI(); renderTabs(); renderMap();
         refreshRemoteState();
       };
       el.appendChild(b);
@@ -1365,10 +1592,9 @@
 
     if (currentZone.type !== "tent") {
       if (isTaken(standsStatus[currentZone.id].status) || isHeldByOther(currentZone.id)) {
-        alert("Ese puesto ya está apartado o en proceso por otro stand.");
-        return;
+        alert("Ese puesto ya está apartado o en proceso por otro stand."); return;
       }
-      if (mainSlot === currentZone.id) { releaseMyHold(currentZone.id); clearSelection(); }
+      if (mainSlot === currentZone.id) { releaseMyHold(currentZone.id); clearSelection(); stopHoldCountdown(); }
       else {
         mainSlot = currentZone.id; halfSlot = null; selectedSlots = [currentZone.id];
         sendHoldInBackground(currentZone.id, brand, () => { clearSelection(); renderMap(); updateSelectionUI(); });
@@ -1378,42 +1604,34 @@
 
     const code = `${currentZone.id}-${slot}`;
     if (isTaken(standsStatus[code].status) || isHeldByOther(code)) {
-      alert("Ese puesto ya está apartado o en proceso por otro stand.");
-      return;
+      alert("Ese puesto ya está apartado o en proceso por otro stand."); return;
     }
 
     if (!isHalf) {
-      if (mainSlot === slot) { releaseMyHold(code); clearSelection(); }
+      if (mainSlot === slot) { releaseMyHold(code); clearSelection(); stopHoldCountdown(); }
       else {
         if (mainSlot !== null) releaseMyHold(`${currentZone.id}-${mainSlot}`);
         mainSlot = slot; halfSlot = null; selectedSlots = [code];
-        sendHoldInBackground(code, brand, () => {
-          if (mainSlot === slot) { clearSelection(); renderMap(); updateSelectionUI(); }
-        });
+        sendHoldInBackground(code, brand, () => { if (mainSlot === slot) { clearSelection(); renderMap(); updateSelectionUI(); } });
       }
       updateSelectionUI(); renderMap(); return;
     }
 
     if (mainSlot === null) {
       mainSlot = slot; halfSlot = null; selectedSlots = [code];
-      sendHoldInBackground(code, brand, () => {
-        if (mainSlot === slot) { clearSelection(); renderMap(); updateSelectionUI(); }
-      });
+      sendHoldInBackground(code, brand, () => { if (mainSlot === slot) { clearSelection(); renderMap(); updateSelectionUI(); } });
     } else if (slot === mainSlot) {
       releaseMyHold(code);
       if (halfSlot !== null) releaseMyHold(`${currentZone.id}-${halfSlot}`);
-      clearSelection();
+      clearSelection(); stopHoldCountdown();
     } else if (halfSlot === slot) {
       releaseMyHold(code);
       halfSlot = null; selectedSlots = [`${currentZone.id}-${mainSlot}`];
     } else if (!(ADJACENT_SLOTS[mainSlot] || []).includes(slot)) {
-      alert("Para 1.5 cuadros, toca un cuadro vecino al principal o toca de nuevo tu cuadro principal.");
-      return;
+      alert("Para 1.5 cuadros, toca un cuadro vecino al principal o toca de nuevo tu cuadro principal."); return;
     } else {
       halfSlot = slot; selectedSlots = [`${currentZone.id}-${mainSlot}`, `${currentZone.id}-${halfSlot}`];
-      sendHoldInBackground(code, brand, () => {
-        if (halfSlot === slot) { halfSlot = null; selectedSlots = [`${currentZone.id}-${mainSlot}`]; renderMap(); updateSelectionUI(); }
-      });
+      sendHoldInBackground(code, brand, () => { if (halfSlot === slot) { halfSlot = null; selectedSlots = [`${currentZone.id}-${mainSlot}`]; renderMap(); updateSelectionUI(); } });
     }
     updateSelectionUI(); renderMap();
   }
@@ -1432,11 +1650,7 @@
     const banner = document.getElementById("selectedInfo"), btn = document.getElementById("reserveBtn");
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
-    if (!paymentVerified || !hasReferenceAndCapture().ok) {
-      banner.textContent = getMissingRequirementMessage();
-      btn.disabled = true;
-      return;
-    }
+    if (!paymentVerified || !hasReferenceAndCapture().ok) { banner.textContent = getMissingRequirementMessage(); btn.disabled = true; return; }
     if (selectedSlots.length === 0 || mainSlot === null) { banner.textContent = "Toca un cuadro verde en el mapa para comenzar"; btn.disabled = true; return; }
     if (currentZone.type === "tent" && isHalfAndHalfType(t) && halfSlot === null) {
       banner.textContent = `${currentZone.name} — Principal: ${POS_NAMES[mainSlot]} | Ahora toca un cuadro vecino para el 1/2 cuadro extra`; btn.disabled = true; return;
@@ -1492,6 +1706,7 @@
 
   function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
+    const installment = document.getElementById("installmentSelect")?.value || "PAGO 1";
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const amount = parseFloat(document.getElementById("payAmount").value) || 0;
@@ -1506,13 +1721,13 @@
     if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Debes subir el capture del pago para poder continuar."); document.getElementById("payCaptureFile").focus(); return; }
 
     syncBrandName(brand);
-    lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
+    lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Subiendo capture y pasando al croquis...";
+      statusEl.textContent = "Subiendo capture y registrando pago...";
       fetch(APPS_SCRIPT_WEB_APP_URL, {
         method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "payment", sessionId: SESSION_ID, brand, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`,
+          action: "payment", sessionId: SESSION_ID, brand, installment, percentage: `${selectedPercentage}%`,
           standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
           method, reference, captureLink: captureFileName,
           captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
@@ -1524,6 +1739,15 @@
     updatePaymentGate();
     chosenStandSummary = { ...chosenStandSummary, brand, standType: t, furniture: f, pkg: formatPackageLabel(t, f) };
     updatePaymentSummary();
+
+    const alreadyHasStand = Object.values(standsStatus).some(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === brand.toLowerCase());
+    if (installment === "PAGO 2" && alreadyHasStand) {
+      const msg = `Hola! Reporto mi *PAGO 2*:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Concepto:* ${installment} (${selectedPercentage}%)\n- *Monto total:* ${formatMoney(totalImport)}\n- *Monto pagado ahora:* ${formatMoney(amount)}\n- *Saldo restante:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}\n- *Contacto:* ${contact}`;
+      statusEl.textContent = "PAGO 2 registrado. Abriendo WhatsApp...";
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+      return;
+    }
+
     document.getElementById("viewMap").classList.add("active");
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("tabMapBtn").classList.add("active");
@@ -1534,11 +1758,7 @@
   }
 
   async function submitReservation() {
-    if (!paymentVerified || !hasReferenceAndCapture().ok) {
-      alert(getMissingRequirementMessage());
-      updatePaymentGate();
-      return;
-    }
+    if (!paymentVerified || !hasReferenceAndCapture().ok) { alert(getMissingRequirementMessage()); updatePaymentGate(); return; }
     const brand = document.getElementById("brandName").value.trim() || loggedInBrandId;
     const cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
@@ -1553,10 +1773,10 @@
 
     if (isTaken(standsStatus[mainCode]?.status) || isHeldByOther(mainCode)) {
       alert("Este puesto ya fue tomado por otro stand. Elige otro cuadro disponible.");
-      clearSelection(); renderMap(); updateSelectionUI();
-      return;
+      clearSelection(); renderMap(); updateSelectionUI(); return;
     }
 
+    stopHoldCountdown();
     const placesText = getFormattedPlaceDescription();
     if (standsStatus[mainCode]) {
       standsStatus[mainCode].status = "Apartado";
@@ -1569,6 +1789,7 @@
     clearSelection(); updateSelectionUI(); renderMap(); refreshBrandSuggestions();
     chosenStandSummary = { brand, place: `${currentZone.name} — ${placesText}`, pkg: formatPackageLabel(t, f), standType: t, furniture: f };
     updatePaymentSummary();
+    updateBrandStatusBanner();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
       statusEl.textContent = "Guardando apartado definitivo...";
@@ -1585,7 +1806,8 @@
     }
 
     const payData = lastPaymentReport || {
-      brand, totalImport: total, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`,
+      brand, totalImport: total, installment: document.getElementById("installmentSelect")?.value || "PAGO 1",
+      percentage: `${selectedPercentage}%`,
       amount: parseFloat(document.getElementById("payAmount").value) || 0,
       remaining: Math.max(0, total - (parseFloat(document.getElementById("payAmount").value) || 0)),
       method: document.getElementById("payMethod").value, reference: document.getElementById("payReference").value.trim(),
