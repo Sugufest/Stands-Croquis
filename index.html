@@ -236,8 +236,9 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 20px; width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
     }
+    .modal-box.wide-modal { max-width: 660px; }
     .modal-box h3 { margin: 0 0 14px; color: #fff; font-size: 1.1rem; }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
     .btn-secondary {
       padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--card-2); color: var(--text); font-weight: 600; cursor: pointer;
@@ -278,6 +279,28 @@
     }
     .staff-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     .staff-table tr:last-child td { border-bottom: none; }
+
+    .brand-history-btn {
+      background: none; border: none; color: #93c5fd; font-weight: 700; font-size: 0.86rem;
+      cursor: pointer; text-align: left; padding: 0; text-decoration: underline;
+    }
+    .brand-history-btn:hover { color: #bfdbfe; }
+    .proof-meta-box { font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
+    .proof-ref-code { color: #fde68a; font-weight: 700; font-family: monospace; font-size: 0.78rem; }
+    .proof-link { color: #38bdf8; font-weight: 700; text-decoration: underline; display: inline-block; margin-top: 2px; }
+    .action-stack { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+    .btn-mini-wa {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid #22c55e; background: #0f2c1a;
+      color: #86efac; font-size: 0.74rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block;
+    }
+    .btn-mini-wa:hover { background: #164026; }
+
+    .history-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; }
+    .history-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 0.82rem; line-height: 1.45;
+    }
+    .history-item-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; color: #fff; margin-bottom: 4px; }
 
     .badge-pill {
       display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
@@ -592,7 +615,7 @@
       </div>
 
       <div class="staff-filters-bar">
-        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, tipo de stand o nota..." oninput="applyStaffFilters()">
+        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, referencia o nota..." oninput="applyStaffFilters()">
         <select id="staffStatusFilter" onchange="applyStaffFilters()">
           <option value="all">Todos los stands</option>
           <option value="debt">Con saldo pendiente</option>
@@ -617,6 +640,7 @@
               <th>PAGO 2</th>
               <th>PAGO 3–4</th>
               <th>Saldo Adeudado</th>
+              <th>Ref. / Capture</th>
               <th>Estado</th>
               <th>Vista Toldo</th>
               <th>Acción Saldo</th>
@@ -655,6 +679,17 @@
     <div class="modal-actions">
       <button type="button" class="btn-secondary" onclick="closeStaffModal()">Cancelar</button>
       <button type="button" class="btn-primary-action" style="width:auto; padding:9px 16px;" id="staffLoginSubmitBtn" onclick="verifyStaffLogin()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="brandHistoryModal" onclick="if(event.target===this) closeBrandHistoryModal()">
+  <div class="modal-box wide-modal">
+    <h3 id="historyModalTitle">Historial de Pagos</h3>
+    <div id="historyModalSubtitle" style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;"></div>
+    <div class="history-list" id="historyModalBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" onclick="closeBrandHistoryModal()">Cerrar</button>
     </div>
   </div>
 </div>
@@ -722,7 +757,7 @@
     return String(brandName || "").trim().toLowerCase();
   }
 
-  function recordLocalPayment(brandName, installment, amount, totalAmount, standType, furniture) {
+  function recordLocalPayment(brandName, installment, amount, totalAmount, standType, furniture, metaExtra) {
     const key = normalizeBrandKey(brandName);
     if (!key) return;
     const prev = localBrandPaymentsMap[key] || {
@@ -730,7 +765,8 @@
       pago1: 0, pago2: 0, pago3: 0, pago4: 0,
       paidSum: 0, totalAmount: Number(totalAmount || 0),
       standType: standType || "", furniture: furniture || "",
-      completedInstallments: []
+      completedInstallments: [],
+      history: []
     };
     const instUpper = String(installment || "").trim().toUpperCase();
     const amtNum = Number(amount || 0);
@@ -743,6 +779,18 @@
     if (instUpper && !prev.completedInstallments.includes(instUpper)) {
       prev.completedInstallments.push(instUpper);
     }
+    if (!Array.isArray(prev.history)) prev.history = [];
+    prev.history.push({
+      date: new Date().toLocaleString(),
+      brand: String(brandName || "").trim(),
+      installment: instUpper,
+      amount: amtNum,
+      method: metaExtra?.method || "",
+      reference: metaExtra?.reference || "",
+      contact: metaExtra?.contact || "",
+      captureUrl: metaExtra?.captureUrl || capturePreviewDataUrl || ""
+    });
+
     prev.paidSum = Number(((Number(prev.pago1) || 0) + (Number(prev.pago2) || 0) + (Number(prev.pago3) || 0) + (Number(prev.pago4) || 0)).toFixed(2));
     if (Number(totalAmount || 0) > 0) prev.totalAmount = Number(totalAmount);
     if (standType) prev.standType = standType;
@@ -758,6 +806,11 @@
   function isTaken(s) { const low = (s || "").toLowerCase(); return low === "ocupado" || low === "apartado"; }
   function escapeHtml(str) {
     return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+  }
+  function sanitizeUrl(url) {
+    const u = String(url || "").trim();
+    if (/^https?:\/\//i.test(u) || /^data:image\//i.test(u)) return u;
+    return "";
   }
 
   function getBrandAssignedSeats(brandName) {
@@ -856,6 +909,10 @@
       ...(Array.isArray(localRec.completedInstallments) ? localRec.completedInstallments : [])
     ]));
 
+    const sheetHist = Array.isArray(sheetRec.history) ? sheetRec.history : [];
+    const localHist = Array.isArray(localRec.history) ? localRec.history : [];
+    const mergedHistory = sheetHist.length >= localHist.length ? sheetHist : localHist;
+
     return {
       ...sheetRec,
       pago1: p1,
@@ -865,6 +922,9 @@
       paidSum,
       totalAmount,
       completedInstallments,
+      history: mergedHistory,
+      lastReference: sheetRec.lastReference || (mergedHistory.length ? mergedHistory[mergedHistory.length - 1].reference : ""),
+      lastCaptureUrl: sheetRec.lastCaptureUrl || (mergedHistory.length ? mergedHistory[mergedHistory.length - 1].captureUrl : ""),
       remaining: totalAmount > 0 ? Math.max(0, Number((totalAmount - paidSum).toFixed(2))) : Number(sheetRec.remaining || localRec.remaining || 0)
     };
   }
@@ -997,6 +1057,80 @@
     setTimeout(() => document.getElementById("staffPwdInput").focus(), 50);
   }
   function closeStaffModal() { document.getElementById("staffPasswordModal").classList.remove("open"); }
+
+  function openBrandHistoryModal(brandName) {
+    const rec = getBrandSheetRecord(brandName);
+    const seats = getBrandAssignedSeats(brandName);
+    const placeStr = seats.length
+      ? seats.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ")
+      : (rec && rec.place ? rec.place : "Sin puesto asignado");
+
+    document.getElementById("historyModalTitle").textContent = `Historial de Pagos — ${brandName}`;
+    document.getElementById("historyModalSubtitle").textContent = `Puesto: ${placeStr}`;
+
+    const rows = [];
+    const histList = (rec && Array.isArray(rec.history)) ? rec.history : [];
+
+    if (histList.length > 0) {
+      histList.slice().reverse().forEach(h => {
+        const safeUrl = sanitizeUrl(h.captureUrl);
+        rows.push(`
+          <div class="history-item">
+            <div class="history-item-top">
+              <span>${escapeHtml(h.installment || "Abono")} · ${formatMoney(h.amount)}</span>
+              <span style="color:var(--muted); font-weight:600;">${escapeHtml(h.date || "")}</span>
+            </div>
+            <div>Método: <strong>${escapeHtml(h.method || "—")}</strong> · Ref: <span class="proof-ref-code">${escapeHtml(h.reference || "—")}</span></div>
+            ${h.contact ? `<div style="color:var(--muted);">Contacto: ${escapeHtml(h.contact)}</div>` : ""}
+            ${safeUrl ? `<div style="margin-top:4px;"><a class="proof-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Ver capture en Drive</a></div>` : ""}
+          </div>
+        `);
+      });
+    } else if (rec) {
+      const quotas = [
+        { label: "PAGO 1", val: Number(rec.pago1 || 0) },
+        { label: "PAGO 2", val: Number(rec.pago2 || 0) },
+        { label: "PAGO 3", val: Number(rec.pago3 || 0) },
+        { label: "PAGO 4", val: Number(rec.pago4 || 0) }
+      ].filter(q => q.val > 0);
+      const safeUrl = sanitizeUrl(rec.lastCaptureUrl);
+      quotas.forEach(q => {
+        rows.push(`
+          <div class="history-item">
+            <div class="history-item-top">
+              <span>${q.label} · ${formatMoney(q.val)}</span>
+              <span style="color:var(--muted); font-weight:600;">Registrado en hoja</span>
+            </div>
+            <div>Ref: <span class="proof-ref-code">${escapeHtml(rec.lastReference || "—")}</span></div>
+            ${safeUrl ? `<div style="margin-top:4px;"><a class="proof-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Ver capture en Drive</a></div>` : ""}
+          </div>
+        `);
+      });
+    }
+
+    document.getElementById("historyModalBody").innerHTML = rows.length
+      ? rows.join("")
+      : `<div style="color:var(--muted); font-size:0.85rem;">No hay movimientos registrados todavía para este stand.</div>`;
+
+    document.getElementById("brandHistoryModal").classList.add("open");
+  }
+
+  function closeBrandHistoryModal() {
+    document.getElementById("brandHistoryModal").classList.remove("open");
+  }
+
+  function buildWhatsAppReminderUrl(brandName, seatLabel, remainingAmount) {
+    const cleanBrand = String(brandName || "").trim();
+    const cleanSeat = String(seatLabel || "por asignar").trim();
+    const debtFormatted = formatMoney(remainingAmount);
+    const msg =
+      `Hola ${cleanBrand}, te saludamos desde el equipo de Sugu Fest. ` +
+      `Te recordamos que tu stand (${cleanSeat}) mantiene un saldo pendiente de ${debtFormatted}. ` +
+      `Por favor, recuerda realizar tu abono a tiempo y reportarlo en el sistema para mantener tu puesto asegurado. ` +
+      `Si presentas algún inconveniente, avísanos con anticipación para apoyarte.`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }
+
   function showStaffSection() {
     document.getElementById("viewLogin").classList.remove("active");
     document.getElementById("viewPayment").classList.remove("active");
@@ -1407,7 +1541,7 @@
       if (statusFilter === "paid" && !isSolvente) return false;
       if (statusFilter === "unassigned" && matchedStands.length > 0) return false;
       if (searchQ) {
-        const hay = `${b.brand} ${b.standType} ${b.furniture} ${matchedStands.map(s => s.id).join(" ")}`.toLowerCase();
+        const hay = `${b.brand} ${b.standType} ${b.furniture} ${b.lastReference || ""} ${matchedStands.map(s => s.id).join(" ")}`.toLowerCase();
         if (!hay.includes(searchQ)) return false;
       }
       return true;
@@ -1416,6 +1550,9 @@
     brandsBody.innerHTML = filteredBrands.length ? filteredBrands.map(b => {
       const targetBrand = normalizeBrandKey(b.brand);
       const matchedStands = occupiedList.filter(s => normalizeBrandKey(s.brand) === targetBrand);
+      const seatSummary = matchedStands.length
+        ? matchedStands.map(s => `${s.zone} (${s.id})`).join(", ")
+        : (b.place || "Sin puesto aún");
       const pSum = Number(b.paidSum || (Number(b.pago1 || 0) + Number(b.pago2 || 0) + Number(b.pago3 || 0) + Number(b.pago4 || 0)));
       const tot = Number(b.totalAmount || 0);
       const rem = (b.remaining !== undefined && b.remaining !== null && b.remaining !== "")
@@ -1423,25 +1560,40 @@
         : Math.max(0, tot - pSum);
       const isSolvente = tot > 0 ? rem <= 0.01 : pSum > 0;
       const statusBadge = isSolvente ? `<span class="badge-pill badge-solvente">SOLVENTE</span>` : `<span class="badge-pill badge-deuda">PENDIENTE</span>`;
+
+      const safeCapUrl = sanitizeUrl(b.lastCaptureUrl);
+      const refHtml = b.lastReference
+        ? `<div>Ref: <span class="proof-ref-code">${escapeHtml(b.lastReference)}</span></div>`
+        : `<div style="color:var(--muted);">Sin ref.</div>`;
+      const capHtml = safeCapUrl
+        ? `<a class="proof-link" href="${escapeHtml(safeCapUrl)}" target="_blank" rel="noopener">Ver capture</a>`
+        : `<span style="color:var(--muted);">Sin capture</span>`;
+
+      const waUrl = buildWhatsAppReminderUrl(b.brand, seatSummary, rem);
       const actionBtn = isSolvente
         ? `<span style="color:var(--muted); font-size:0.75rem;">Sin deuda</span>`
-        : `<button type="button" class="btn-mini-success" onclick="staffSettleBrandDebt('${escapeHtml(b.brand)}', ${tot}, ${rem})">Marcar solvente</button>`;
+        : `<div class="action-stack">
+            <a class="btn-mini-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">Cobrar por WhatsApp</a>
+            <button type="button" class="btn-mini-success" onclick="staffSettleBrandDebt('${escapeHtml(b.brand)}', ${tot}, ${rem})">Marcar solvente</button>
+          </div>`;
+
       const p34 = Number(b.pago3 || 0) + Number(b.pago4 || 0);
       const rowLabel = (b.row !== undefined && b.row !== null && String(b.row).trim() !== "") ? `#${b.row}` : "—";
       return `<tr>
         <td style="color:var(--muted);">${rowLabel}</td>
-        <td><strong>${escapeHtml(b.brand)}</strong></td>
+        <td><button type="button" class="brand-history-btn" onclick="openBrandHistoryModal('${escapeHtml(b.brand)}')" title="Ver historial de pagos">${escapeHtml(b.brand)}</button></td>
         <td>${escapeHtml(b.standType || "—")}<br><span style="color:var(--muted); font-size:0.76rem;">${escapeHtml(b.furniture || "No")}</span></td>
         <td>${formatMoney(tot)}</td>
         <td>${formatMoney(b.pago1)}</td>
         <td>${formatMoney(b.pago2)}</td>
         <td>${formatMoney(p34)}</td>
         <td style="color:${isSolvente ? '#86efac' : '#fca5a5'}; font-weight:700;">${formatMoney(rem)}</td>
+        <td><div class="proof-meta-box">${refHtml}${capHtml}</div></td>
         <td>${statusBadge}</td>
         <td>${buildMiniTentPreviewHtml(matchedStands)}</td>
         <td>${actionBtn}</td>
       </tr>`;
-    }).join("") : `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay stands que coincidan con el filtro.</td></tr>`;
+    }).join("") : `<tr><td colspan="12" style="text-align:center; color:var(--muted);">No hay stands que coincidan con el filtro.</td></tr>`;
 
     renderStaffZoneTabs();
     renderStaffFullZoneMap();
@@ -2047,7 +2199,7 @@
     if (!hasRef) { paymentVerified = false; updatePaymentGate(); alert("Ingresa el número de referencia de tu pago."); document.getElementById("payReference").focus(); return; }
     if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Debes adjuntar el capture del pago para poder continuar."); document.getElementById("payCaptureFile").focus(); return; }
 
-    recordLocalPayment(brand, installment, amountPaid, totalImport, t, f);
+    recordLocalPayment(brand, installment, amountPaid, totalImport, t, f, { method, reference, contact });
     syncBrandName(brand);
     lastPaymentReport = {
       brand, standType: t, furniture: f, totalImport, installment,
