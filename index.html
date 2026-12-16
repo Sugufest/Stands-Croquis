@@ -53,11 +53,23 @@
     }
 
     .brand-status-banner {
-      display: none; background: #132824; border: 1px solid #10b981; color: #d1fae5;
+      display: none; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: #132824; border: 1px solid #10b981; color: #d1fae5;
       border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.45;
     }
-    .brand-status-banner.active { display: block; }
+    .brand-status-banner.active { display: flex; }
     .brand-status-banner.has-debt { background: #2c1618; border-color: #ef4444; color: #fecaca; }
+    .btn-quota-badge {
+      padding: 8px 14px; border-radius: 8px; border: none; background: #d97706;
+      color: #fff; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+    }
+    .btn-quota-badge:hover { background: #b45309; }
+
+    .locked-seat-box {
+      display: none; background: #17253b; border: 1px solid #3b82f6; color: #dbeafe;
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.45;
+    }
+    .locked-seat-box.active { display: block; }
 
     .hold-timer-banner {
       display: none; background: #26183b; border: 1px solid var(--held); color: #f3e8ff;
@@ -170,15 +182,6 @@
       padding: 5px 10px; border: 1px solid #60a5fa; background: var(--card-2);
       color: #93c5fd; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
-
-    .pct-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
-    .pct-btn {
-      padding: 10px 6px; border: 1px solid var(--border); background: var(--card-2);
-      color: var(--text); border-radius: 8px; font-weight: 700; cursor: pointer; text-align: center; font-size: 0.84rem;
-    }
-    .pct-btn small { display: block; font-weight: 600; color: var(--muted); margin-top: 2px; font-size: 0.76rem; }
-    .pct-btn.active { background: var(--primary); border-color: #818cf8; color: #fff; }
-    .pct-btn.active small { color: #e0e7ff; }
 
     .summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--muted); }
     .summary-row strong { color: #fff; text-align: right; }
@@ -350,7 +353,7 @@
   </div>
 
   <nav class="main-nav" id="mainNav">
-    <button class="nav-tab active" id="tabPayBtn" onclick="switchView('payment')">1. Reportar Pago / Abono</button>
+    <button class="nav-tab active" id="tabPayBtn" onclick="switchView('payment')">1. Reportar Pago / Saldo</button>
     <button class="nav-tab" id="tabMapBtn" onclick="switchView('map')">2. Elegir y Apartar Stand</button>
   </nav>
 
@@ -359,7 +362,7 @@
       <div class="card">
         <h2>Iniciar Sesión con ID de Emprendimiento</h2>
         <p class="login-hint">
-          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID. Puedes elegir y apartar tu puesto desde el <strong>25% o 50% de abono</strong>, y volver después para reportar tus cuotas restantes (Pago 2, 3 o 4).
+          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID. Puedes elegir y apartar tu puesto desde el <strong>25% o 50% de abono</strong>, y volver después para pagar tu deuda restante y enviar el comprobante por WhatsApp.
         </p>
         <div class="form-group">
           <label for="loginIdInput">ID / Nombre de tu emprendimiento *</label>
@@ -374,74 +377,79 @@
 
   <section id="viewPayment" class="view-section">
     <div class="brand-status-banner" id="brandStatusBanner">
-      <div><strong>Estado en sugufest stands:</strong> <span id="brandStatusHeadline">—</span></div>
-      <div id="brandStatusDetails"></div>
+      <div>
+        <div><strong>Estado en sugufest stands:</strong> <span id="brandStatusHeadline">—</span></div>
+        <div id="brandStatusDetails"></div>
+      </div>
+      <button type="button" class="btn-quota-badge" id="quickQuotaBtn" onclick="focusRemainingBalancePayment()">Pagar deuda pendiente</button>
     </div>
 
     <div class="payment-layout">
       <div class="card">
-        <h2 id="paymentFormTitle">1. Reportar Pago o Cuota Adicional</h2>
+        <h2 id="paymentFormTitle">1. Reportar Pago de Alquiler de Stand</h2>
         <div class="bank-box" id="bankDetailsBox"></div>
+
+        <div class="locked-seat-box" id="lockedSeatBanner">
+          <strong>Puesto ya asignado y pagado:</strong> <span id="lockedSeatText">—</span>.
+          Las casillas para elegir o apartar un puesto nuevo quedan deshabilitadas para este stand. Aquí solo debes reportar y pagar tu deuda pendiente.
+        </div>
 
         <div class="form-group">
           <label for="payBrandInput">Nombre de tu Stand / Marca (ID) *</label>
           <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Nombre de tu emprendimiento" oninput="syncBrandName(this.value)">
         </div>
 
-        <div class="form-group">
-          <label for="standTypeSelect">Tipo de stand *</label>
-          <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()">
-            <option value="Basico">Basico (1 cuadro - $40)</option>
-            <option value="Avanzado">Avanzado (1.5 cuadros - $45)</option>
-            <option value="Basico (Comida)">Basico (Comida) (1 cuadro - $35)</option>
-            <option value="Avanzado (comida)">Avanzado (comida) (1.5 cuadros - $40)</option>
-          </select>
-        </div>
-
-        <div class="tent-preview-panel">
-          <div class="tent-preview-header">
-            <span>Vista previa de toldo (ejemplo)</span>
-            <button type="button" class="btn-link-edit" onclick="resetDemoTent()">Reiniciar ejemplo</button>
+        <div id="standSetupFields">
+          <div class="form-group">
+            <label for="standTypeSelect">Tipo de stand *</label>
+            <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()">
+              <option value="Basico">Basico (1 cuadro - $40)</option>
+              <option value="Avanzado">Avanzado (1.5 cuadros - $45)</option>
+              <option value="Basico (Comida)">Basico (Comida) (1 cuadro - $35)</option>
+              <option value="Avanzado (comida)">Avanzado (comida) (1.5 cuadros - $40)</option>
+            </select>
           </div>
-          <div class="tent-preview-sub" id="previewTentInstructions">Toca un cuadro del toldo ejemplo para ver cómo se ubica.</div>
-          <div id="tentPreviewGridWrap"></div>
-          <div class="tent-preview-status" id="demoTentStatus">Ejemplo: toca un cuadro para visualizar.</div>
-          <div class="tent-preview-legend">
-            <div>• <strong>Arriba:</strong> Sup. Izq., Sup. Centro, Sup. Der.</div>
-            <div>• <strong>En medio:</strong> Izq. Medio y Der. Medio a los lados del centro del toldo.</div>
-            <div>• <strong>Abajo:</strong> Inf. Izq. e Inf. Der. (Inf. Centro no disponible).</div>
+
+          <div class="tent-preview-panel">
+            <div class="tent-preview-header">
+              <span>Vista previa de toldo (ejemplo)</span>
+              <button type="button" class="btn-link-edit" onclick="resetDemoTent()">Reiniciar ejemplo</button>
+            </div>
+            <div class="tent-preview-sub" id="previewTentInstructions">Toca un cuadro del toldo ejemplo para ver cómo se ubica.</div>
+            <div id="tentPreviewGridWrap"></div>
+            <div class="tent-preview-status" id="demoTentStatus">Ejemplo: toca un cuadro para visualizar.</div>
+            <div class="tent-preview-legend">
+              <div>• <strong>Arriba:</strong> Sup. Izq., Sup. Centro, Sup. Der.</div>
+              <div>• <strong>En medio:</strong> Izq. Medio y Der. Medio a los lados del centro del toldo.</div>
+              <div>• <strong>Abajo:</strong> Inf. Izq. e Inf. Der. (Inf. Centro no disponible).</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="furnitureSelect">Mobiliario *</label>
+            <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
+              <option value="No">No ($0)</option>
+              <option value="Paquete 1">Paquete 1 ($5 - 1 mesa y 2 sillas)</option>
+              <option value="Paquete 2">Paquete 2 ($8 - 2 mesas y 3 sillas)</option>
+              <option value="paquete 3">paquete 3 (+$50)</option>
+              <option value="Especial">Especial ($0)</option>
+            </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="furnitureSelect">Mobiliario *</label>
-          <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
-            <option value="No">No ($0)</option>
-            <option value="Paquete 1">Paquete 1 ($5 - 1 mesa y 2 sillas)</option>
-            <option value="Paquete 2">Paquete 2 ($8 - 2 mesas y 3 sillas)</option>
-            <option value="paquete 3">paquete 3 (+$50)</option>
-            <option value="Especial">Especial ($0)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="payInstallment">Cuota que estás pagando (Columna en Sheets) *</label>
+          <label for="payInstallment">Cuota destino (Columna en Sheets) *</label>
           <select id="payInstallment" onchange="updatePaymentSummary()">
-            <option value="PAGO 1">PAGO 1 (Primer abono o pago inicial)</option>
-            <option value="PAGO 2">PAGO 2 (Segunda cuota)</option>
-            <option value="PAGO 3">PAGO 3 (Tercera cuota)</option>
-            <option value="PAGO 4">PAGO 4 (Cuarta cuota / Saldo final)</option>
+            <option value="PAGO 1">PAGO 1</option>
+            <option value="PAGO 2">PAGO 2</option>
+            <option value="PAGO 3">PAGO 3</option>
+            <option value="PAGO 4">PAGO 4</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Porcentaje del pago que estás reportando *</label>
-          <div class="pct-grid" id="pctButtons">
-            <button type="button" class="pct-btn" data-pct="25" onclick="selectPercentage(25)">25%<small id="pctAmt25">$10.00</small></button>
-            <button type="button" class="pct-btn active" data-pct="50" onclick="selectPercentage(50)">50%<small id="pctAmt50">$20.00</small></button>
-            <button type="button" class="pct-btn" data-pct="75" onclick="selectPercentage(75)">75%<small id="pctAmt75">$30.00</small></button>
-            <button type="button" class="pct-btn" data-pct="100" onclick="selectPercentage(100)">100%<small id="pctAmt100">$40.00</small></button>
-          </div>
+          <label for="payAmountInput">Monto que vas a pagar ahora (en $) *</label>
+          <input type="number" step="0.01" min="0" id="payAmountInput" placeholder="20" oninput="handleCustomAmountInput()">
         </div>
 
         <div class="form-group">
@@ -454,16 +462,16 @@
         </div>
 
         <div class="form-group">
-          <label for="payReference">Número de referencia (obligatorio) *</label>
+          <label for="payReference">Número de referencia *</label>
           <input type="text" id="payReference" placeholder="Ej. 00849201" oninput="updatePaymentGate()">
         </div>
 
         <div class="form-group">
-          <label for="payCaptureFile">Comprobante / capture del pago (obligatorio) *</label>
+          <label for="payCaptureFile">Capture del pago (obligatorio) *</label>
           <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
           <div class="logo-preview-row">
             <img id="capturePreviewImg" alt="Vista previa del comprobante">
-            <span id="captureStatusText">Adjunta el capture y la referencia para habilitar tu selección de puesto (desde 25% o 50%).</span>
+            <span id="captureStatusText">Debes adjuntar el capture del pago para poder continuar.</span>
           </div>
         </div>
 
@@ -472,21 +480,22 @@
           <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
         </div>
 
-        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Registrar Pago y Continuar</button>
+        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Guardar en sugufest stands y Continuar</button>
         <div class="req-alert" id="payGateAlert"></div>
         <div class="status-note" id="paySaveStatus"></div>
       </div>
 
       <div class="card">
-        <h2>Resumen de Cuenta y Saldo</h2>
+        <h2>Resumen de Tu Stand y Saldo</h2>
         <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
+        <div class="summary-row"><span>Cuota destino:</span><strong id="sumInstallmentLabel">PAGO 1</strong></div>
         <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
         <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
         <div class="summary-row"><span>Importe total del stand:</span><strong id="sumTotal">$40.00</strong></div>
-        <div class="summary-row"><span>Abonado previamente en Sheets:</span><strong id="sumPrevPaid">$0.00</strong></div>
-        <div class="summary-row"><span>Este reporte (<span id="sumInstallmentLabel">PAGO 1</span> - <span id="sumPctLabel">50%</span>):</span><strong id="sumPaid">$20.00</strong></div>
+        <div class="summary-row"><span>Abonado previamente (P1–P4):</span><strong id="sumPrevPaid">$0.00</strong></div>
+        <div class="summary-row"><span>Este pago:</span><strong id="sumPaid">$20.00</strong></div>
         <div class="debt-box" id="debtBox">
-          <div>Saldo pendiente tras este pago:</div>
+          <div>Deuda / Saldo pendiente tras este pago:</div>
           <div class="debt-amount" id="sumRemaining">$20.00</div>
         </div>
         <div class="extra-chairs-note">
@@ -507,53 +516,59 @@
           Sube la imagen <strong>croquis.png</strong> en la raíz del repositorio <strong>Stands-Croquis</strong> para visualizar el plano aquí.
         </div>
       </div>
-      <div class="card">
+      <div class="card" id="mapSelectionCard">
         <h2>2. Toca tu Cuadro en el Mapa</h2>
-        <div class="legend">
-          <span><i class="dot" style="background:var(--free)"></i> Libre</span>
-          <span><i class="dot" style="background:var(--selected)"></i> Tu selección</span>
-          <span><i class="dot" style="background:var(--held)"></i> En proceso (otro stand)</span>
-          <span><i class="dot" style="background:var(--occupied)"></i> Apartado / Ocupado</span>
-          <span><i class="dot" style="background:var(--disabled-slot)"></i> No disponible</span>
+        <div class="locked-seat-box" id="mapLockedNotice">
+          <strong>Ya tienes tu puesto asignado:</strong> <span id="mapLockedSeatLabel">—</span>.
+          Las casillas para elegir o apartar otro stand están bloqueadas para este emprendimiento. Ve a <strong>1. Reportar Pago / Saldo</strong> para abonar tu deuda pendiente.
         </div>
-        <div class="zone-tabs" id="zoneTabs"></div>
-        <div id="mapContainer"></div>
-
-        <div class="map-selection-summary">
-          <div class="map-selection-summary-title">
-            <span>Resumen de tu selección</span>
-            <button type="button" class="btn-link-edit" onclick="switchView('payment')">Cambiar tipo / mobiliario</button>
+        <div id="interactiveMapControls">
+          <div class="legend">
+            <span><i class="dot" style="background:var(--free)"></i> Libre</span>
+            <span><i class="dot" style="background:var(--selected)"></i> Tu selección</span>
+            <span><i class="dot" style="background:var(--held)"></i> En proceso (otro stand)</span>
+            <span><i class="dot" style="background:var(--occupied)"></i> Apartado / Ocupado</span>
+            <span><i class="dot" style="background:var(--disabled-slot)"></i> No disponible</span>
           </div>
-          <div class="map-summary-line"><span>Modalidad elegida:</span><strong id="mapSumType">Basico (1 cuadro - $40)</strong></div>
-          <div class="map-summary-line"><span>Mobiliario:</span><strong id="mapSumFurniture">No ($0)</strong></div>
-          <div class="map-summary-line"><span>Importe total del stand:</span><strong id="mapSumTotal">$40.00</strong></div>
-          <div class="map-summary-hint" id="modeHint">Basico (1 cuadro): toca el cuadro libre que deseas ocupar.</div>
-        </div>
+          <div class="zone-tabs" id="zoneTabs"></div>
+          <div id="mapContainer"></div>
 
-        <div class="selected-banner" id="selectedInfo">Toca un cuadro verde en el mapa para comenzar</div>
-        <div class="form-group">
-          <label>Nombre de tu Marca / Stand (ID) *</label>
-          <input type="text" id="brandName" placeholder="Ej. Kuro Store" oninput="syncBrandName(this.value)">
-        </div>
-        <div class="form-group">
-          <label>Rubro / ¿Qué vendes? *</label>
-          <input type="text" id="brandCategory" placeholder="Ej. Figuras, accesorios, comida...">
-        </div>
-        <div class="form-group">
-          <label>Instagram o teléfono de contacto *</label>
-          <input type="text" id="brandContact" placeholder="Ej. @tumarca / 0412-0000000">
-        </div>
-        <div class="form-group">
-          <label for="brandLogoFile">Archivo de tu logo (opcional para mostrar en el croquis)</label>
-          <input type="file" id="brandLogoFile" accept="image/*" onchange="handleLogoFile(this)">
-          <div class="logo-preview-row">
-            <img id="logoPreviewImg" alt="Vista previa del logo">
-            <span id="logoPreviewText">Sube una imagen de tu logo para mostrarla en el croquis.</span>
+          <div class="map-selection-summary">
+            <div class="map-selection-summary-title">
+              <span>Resumen de tu selección</span>
+              <button type="button" class="btn-link-edit" onclick="switchView('payment')">Cambiar tipo / mobiliario</button>
+            </div>
+            <div class="map-summary-line"><span>Modalidad elegida:</span><strong id="mapSumType">Basico (1 cuadro - $40)</strong></div>
+            <div class="map-summary-line"><span>Mobiliario:</span><strong id="mapSumFurniture">No ($0)</strong></div>
+            <div class="map-summary-line"><span>Importe total del stand:</span><strong id="mapSumTotal">$40.00</strong></div>
+            <div class="map-summary-hint" id="modeHint">Basico (1 cuadro): toca el cuadro libre que deseas ocupar.</div>
           </div>
+
+          <div class="selected-banner" id="selectedInfo">Toca un cuadro verde en el mapa para comenzar</div>
+          <div class="form-group">
+            <label>Nombre de tu Marca / Stand (ID) *</label>
+            <input type="text" id="brandName" placeholder="Ej. Kuro Store" oninput="syncBrandName(this.value)">
+          </div>
+          <div class="form-group">
+            <label>Rubro / ¿Qué vendes? *</label>
+            <input type="text" id="brandCategory" placeholder="Ej. Figuras, accesorios, comida...">
+          </div>
+          <div class="form-group">
+            <label>Instagram o teléfono de contacto *</label>
+            <input type="text" id="brandContact" placeholder="Ej. @tumarca / 0412-0000000">
+          </div>
+          <div class="form-group">
+            <label for="brandLogoFile">Archivo de tu logo (opcional para mostrar en el croquis)</label>
+            <input type="file" id="brandLogoFile" accept="image/*" onchange="handleLogoFile(this)">
+            <div class="logo-preview-row">
+              <img id="logoPreviewImg" alt="Vista previa del logo">
+              <span id="logoPreviewText">Sube una imagen de tu logo para mostrarla en el croquis.</span>
+            </div>
+          </div>
+          <button class="btn-primary-action" id="reserveBtn" disabled onclick="submitReservation()">Confirmar Puesto y Reportar por WhatsApp</button>
+          <div class="req-alert" id="mapGateAlert"></div>
+          <div class="status-note" id="saveStatus"></div>
         </div>
-        <button class="btn-primary-action" id="reserveBtn" disabled onclick="submitReservation()">Confirmar Puesto y Reportar por WhatsApp</button>
-        <div class="req-alert" id="mapGateAlert"></div>
-        <div class="status-note" id="saveStatus"></div>
       </div>
     </div>
   </section>
@@ -682,10 +697,10 @@
   const ADJACENT_SLOTS = { 1: [2, 4], 2: [1, 3], 3: [2, 5], 4: [1, 6], 5: [3, 8], 6: [4, 8], 8: [5, 6] };
 
   let standsStatus = {}, activeHolds = {}, currentZone = ZONES[1];
-  let mainSlot = null, halfSlot = null, selectedSlots = [], selectedPercentage = 50;
+  let mainSlot = null, halfSlot = null, selectedSlots = [], customAmountOverride = null;
   let demoMainSlot = null, demoHalfSlot = null;
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
-  let captureFileName = "", captureMimeType = "", captureBase64Data = "";
+  let captureFileName = "", captureMimeType = "", captureBase64Data = "", capturePreviewDataUrl = "";
   let loggedInBrandId = "", paymentVerified = false, lastPaymentReport = null;
   let staffSessionPassword = "", staffCurrentZone = ZONES[0], staffStandsCache = [], staffHoldsCache = {}, staffBrandsCache = [];
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
@@ -707,6 +722,37 @@
   function isTaken(s) { const low = (s || "").toLowerCase(); return low === "ocupado" || low === "apartado"; }
   function escapeHtml(str) {
     return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function getBrandAssignedSeats(brandName) {
+    const target = String(brandName || "").trim().toLowerCase();
+    if (!target) return [];
+    return Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
+  }
+
+  function isBrandSeatLocked(brandName) {
+    return getBrandAssignedSeats(brandName).length > 0;
+  }
+
+  function syncSeatLockState() {
+    const activeBrand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
+    const assignedSeats = getBrandAssignedSeats(activeBrand);
+    const isLocked = assignedSeats.length > 0;
+    const seatDesc = assignedSeats.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
+
+    const lockedBanner = document.getElementById("lockedSeatBanner");
+    const lockedSeatText = document.getElementById("lockedSeatText");
+    const setupFields = document.getElementById("standSetupFields");
+    const mapLockedNotice = document.getElementById("mapLockedNotice");
+    const mapLockedSeatLabel = document.getElementById("mapLockedSeatLabel");
+    const interactiveMapControls = document.getElementById("interactiveMapControls");
+
+    if (lockedBanner) lockedBanner.classList.toggle("active", isLocked);
+    if (lockedSeatText) lockedSeatText.textContent = seatDesc || "—";
+    if (setupFields) setupFields.style.display = isLocked ? "none" : "block";
+    if (mapLockedNotice) mapLockedNotice.classList.toggle("active", isLocked);
+    if (mapLockedSeatLabel) mapLockedSeatLabel.textContent = seatDesc || "—";
+    if (interactiveMapControls) interactiveMapControls.style.display = isLocked ? "none" : "block";
   }
 
   function startHoldCountdown(expiresAt) {
@@ -771,9 +817,8 @@
       if (banner) banner.classList.remove("active");
       return;
     }
-    const target = loggedInBrandId.trim().toLowerCase();
     const rec = getBrandSheetRecord(loggedInBrandId);
-    const matchedStands = Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
+    const matchedStands = getBrandAssignedSeats(loggedInBrandId);
 
     if (!rec && !matchedStands.length) {
       banner.classList.remove("active");
@@ -791,12 +836,30 @@
 
     banner.classList.add("active");
     banner.classList.toggle("has-debt", !isSolvente);
-    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText}`;
+    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText} · Estado: ${isSolvente ? "SOLVENTE" : "PENDIENTE"}`;
     document.getElementById("brandStatusDetails").innerHTML =
-      `Importe Total: <strong>${formatMoney(totalAmt)}</strong> · ` +
-      `Abonado acumulado: <strong>${formatMoney(paidSum)}</strong> · ` +
-      `Saldo pendiente: <strong>${formatMoney(remaining)}</strong> ` +
-      `(${isSolvente ? "Solvente" : "Puedes elegir puesto desde el 25% y abonar cuotas restantes cuando quieras"})`;
+      `Importe total: <strong>${formatMoney(totalAmt)}</strong> · ` +
+      `Abonado (P1–P4): <strong>${formatMoney(paidSum)}</strong> · ` +
+      `Saldo adeudado: <strong>${formatMoney(remaining)}</strong>`;
+
+    const quickBtn = document.getElementById("quickQuotaBtn");
+    if (quickBtn) {
+      const nextInst = suggestNextInstallment(rec);
+      quickBtn.textContent = remaining > 0.01 ? `Pagar deuda (${formatMoney(remaining)})` : `Reportar ${nextInst}`;
+      quickBtn.style.display = remaining > 0.01 ? "inline-block" : "none";
+    }
+  }
+
+  function focusRemainingBalancePayment() {
+    const rec = getBrandSheetRecord(loggedInBrandId);
+    const total = rec ? Number(rec.totalAmount || calculateTotalAmount()) : calculateTotalAmount();
+    const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
+    const remaining = Math.max(0, Number((total - prevPaid).toFixed(2)));
+    document.getElementById("payInstallment").value = suggestNextInstallment(rec);
+    customAmountOverride = remaining;
+    document.getElementById("payAmountInput").value = remaining > 0 ? String(remaining) : "";
+    updatePaymentSummary();
+    document.getElementById("payAmountInput").focus();
   }
 
   function applyExistingBrandRecord(rec) {
@@ -810,11 +873,17 @@
     document.getElementById("payInstallment").value = suggestNextInstallment(rec);
     handleTypeOrFurnitureChange();
 
-    const target = String(rec.brand || "").trim().toLowerCase();
-    const matchedStands = Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
+    const total = Number(rec.totalAmount || calculateTotalAmount());
+    const prevPaid = Number(rec.paidSum || 0);
+    const remaining = Math.max(0, Number((total - prevPaid).toFixed(2)));
+    customAmountOverride = remaining > 0 ? remaining : 0;
+    document.getElementById("payAmountInput").value = remaining > 0 ? String(remaining) : "0";
+
+    const matchedStands = getBrandAssignedSeats(rec.brand);
     if (matchedStands.length) {
       chosenStandSummary.place = matchedStands.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
     }
+    syncSeatLockState();
     updatePaymentSummary();
     updateBrandStatusBanner();
   }
@@ -1262,6 +1331,7 @@
       body: JSON.stringify({ action: "staff_release_stand", password: staffSessionPassword, code })
     });
     if (standsStatus[code]) { standsStatus[code].status = "Libre"; standsStatus[code].brand = ""; standsStatus[code].logo = ""; }
+    syncSeatLockState();
     loadStaffDashboard();
   }
 
@@ -1313,6 +1383,7 @@
     if (document.getElementById("payBrandInput").value !== val) document.getElementById("payBrandInput").value = val;
     if (document.getElementById("brandName").value !== val) document.getElementById("brandName").value = val;
     chosenStandSummary.brand = clean;
+    syncSeatLockState();
     updatePaymentSummary();
     updateBrandStatusBanner();
   }
@@ -1332,12 +1403,14 @@
     await refreshRemoteState();
     const rec = getBrandSheetRecord(rawId);
     if (rec) applyExistingBrandRecord(rec);
+    syncSeatLockState();
     updateBrandStatusBanner();
   }
 
   function logoutBrandSession() {
-    loggedInBrandId = ""; paymentVerified = false; stopHoldCountdown();
+    loggedInBrandId = ""; paymentVerified = false; customAmountOverride = null; stopHoldCountdown();
     document.getElementById("brandStatusBanner").classList.remove("active");
+    document.getElementById("lockedSeatBanner").classList.remove("active");
     document.getElementById("sessionBar").classList.remove("active");
     document.getElementById("mainNav").classList.remove("active");
     document.getElementById("viewPayment").classList.remove("active");
@@ -1363,10 +1436,10 @@
   function getMissingRequirementMessage() {
     if (paymentVerified || hasExistingSeatEligibility()) return "";
     const { hasRef, hasCap } = hasReferenceAndCapture();
-    if (!hasRef && !hasCap) return "Reporta tu abono (desde 25% o 50%) ingresando el número de referencia y adjuntando el comprobante.";
+    if (!hasRef && !hasCap) return "Ingresa el número de referencia y adjunta el capture del pago para poder continuar.";
     if (!hasRef) return "Ingresa el número de referencia de tu pago para continuar.";
-    if (!hasCap) return "Adjunta el capture / comprobante de tu pago para continuar.";
-    return "Haz clic en 'Registrar Pago y Continuar' para habilitar el mapa.";
+    if (!hasCap) return "Debes adjuntar el capture del pago para poder continuar.";
+    return "Haz clic en 'Guardar en sugufest stands y Continuar' para habilitar el mapa.";
   }
 
   function updatePaymentGate() {
@@ -1391,33 +1464,43 @@
     navigator.clipboard.writeText(`Datos de Pago\n\nPago Móvil: ${PAYMENT_INFO.pagoMovil}\nTransferencia: ${PAYMENT_INFO.transferencia}\n\n${PAYMENT_INFO.binance}`).then(() => alert("Datos de pago copiados."));
   }
 
-  function selectPercentage(pct) {
-    selectedPercentage = pct;
-    document.querySelectorAll(".pct-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.pct) === pct));
+  function getAmountToPayNow() {
+    const raw = document.getElementById("payAmountInput")?.value;
+    if (raw !== undefined && raw !== "") {
+      const parsed = Number(raw);
+      if (!Number.isNaN(parsed) && parsed >= 0) return parsed;
+    }
+    if (customAmountOverride !== null) return Number(customAmountOverride) || 0;
+    return Number((calculateTotalAmount() * 0.5).toFixed(2));
+  }
+
+  function handleCustomAmountInput() {
+    const val = document.getElementById("payAmountInput").value;
+    customAmountOverride = val === "" ? null : Math.max(0, Number(val) || 0);
     updatePaymentSummary();
   }
 
   function updatePaymentSummary() {
     const brandInput = document.getElementById("payBrandInput").value.trim();
     const rec = getBrandSheetRecord(brandInput || loggedInBrandId);
-    const total = calculateTotalAmount();
+    const total = rec && Number(rec.totalAmount || 0) > 0 ? Number(rec.totalAmount) : calculateTotalAmount();
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
-    const paidNow = Number(((total * selectedPercentage) / 100).toFixed(2));
+    const paidNow = getAmountToPayNow();
     const remaining = Math.max(0, Number((total - prevPaid - paidNow).toFixed(2)));
     const inst = document.getElementById("payInstallment").value;
 
-    [25, 50, 75, 100].forEach(p => {
-      const el = document.getElementById(`pctAmt${p}`);
-      if (el) el.textContent = formatMoney((total * p) / 100);
-    });
+    const amtInputEl = document.getElementById("payAmountInput");
+    if (amtInputEl && document.activeElement !== amtInputEl && (amtInputEl.value === "" || customAmountOverride === null)) {
+      const defaultRem = Math.max(0, Number((total - prevPaid).toFixed(2)));
+      amtInputEl.value = String(defaultRem > 0 ? defaultRem : Number((total * 0.5).toFixed(2)));
+    }
 
     document.getElementById("sumBrand").textContent = brandInput || loggedInBrandId || chosenStandSummary.brand || "Por definir";
+    document.getElementById("sumInstallmentLabel").textContent = inst;
     document.getElementById("sumPlace").textContent = chosenStandSummary.place;
     document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
     document.getElementById("sumTotal").textContent = formatMoney(total);
     document.getElementById("sumPrevPaid").textContent = formatMoney(prevPaid);
-    document.getElementById("sumInstallmentLabel").textContent = inst;
-    document.getElementById("sumPctLabel").textContent = `${selectedPercentage}%`;
     document.getElementById("sumPaid").textContent = formatMoney(paidNow);
     document.getElementById("sumRemaining").textContent = formatMoney(remaining);
     document.getElementById("debtBox").classList.toggle("paid-full", remaining === 0);
@@ -1447,19 +1530,29 @@
     const img = document.getElementById("capturePreviewImg"), txt = document.getElementById("captureStatusText");
     readImageFile(input, d => {
       if (!d) {
-        captureFileName = captureMimeType = captureBase64Data = "";
-        img.style.display = "none"; txt.textContent = "Adjunta el capture y la referencia para habilitar tu selección de puesto (desde 25% o 50%).";
+        captureFileName = captureMimeType = captureBase64Data = capturePreviewDataUrl = "";
+        img.style.display = "none"; txt.textContent = "Debes adjuntar el capture del pago para poder continuar.";
         updatePaymentGate(); return;
       }
-      captureFileName = d.name; captureMimeType = d.type; captureBase64Data = d.base64;
+      captureFileName = d.name; captureMimeType = d.type; captureBase64Data = d.base64; capturePreviewDataUrl = d.url;
       img.src = d.url; img.style.display = "block"; txt.textContent = `Capture listo: ${d.name}`;
       updatePaymentGate();
     });
   }
 
+  function triggerCaptureDownloadForWhatsApp() {
+    if (!capturePreviewDataUrl) return;
+    const a = document.createElement("a");
+    a.href = capturePreviewDataUrl;
+    a.download = captureFileName || "comprobante_pago.png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
   function switchView(viewName) {
     if (!loggedInBrandId) { logoutBrandSession(); return; }
-    if (viewName === "map" && !paymentVerified && !hasExistingSeatEligibility()) {
+    if (viewName === "map" && !paymentVerified && !hasExistingSeatEligibility() && !isBrandSeatLocked(loggedInBrandId)) {
       alert(getMissingRequirementMessage());
       updatePaymentGate();
       return;
@@ -1470,6 +1563,7 @@
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
+    syncSeatLockState();
     if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); updateBrandStatusBanner(); }
     else { syncActiveZoneWithStandType(); renderMap(); updateSelectionUI(); updatePaymentGate(); refreshRemoteState(); }
   }
@@ -1587,6 +1681,7 @@
     await Promise.all(tasks);
     if (document.getElementById("viewMap").classList.contains("active")) renderMap();
     refreshBrandSuggestions();
+    syncSeatLockState();
     updatePaymentSummary();
     updateBrandStatusBanner();
     updatePaymentGate();
@@ -1651,6 +1746,7 @@
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const isHalf = isHalfAndHalfType(t), total = calculateTotalAmount();
     chosenStandSummary.standType = t; chosenStandSummary.furniture = f; chosenStandSummary.pkg = formatPackageLabel(t, f);
+    customAmountOverride = null;
     updatePaymentSummary();
     document.getElementById("mapSumType").textContent = TYPE_LABELS[t] || t;
     document.getElementById("mapSumFurniture").textContent = FURNITURE_LABELS[f] || f;
@@ -1668,6 +1764,10 @@
   }
 
   function handleSlotClick(slot) {
+    if (isBrandSeatLocked(loggedInBrandId)) {
+      alert("Este stand ya tiene un puesto asignado y las casillas para apartar están bloqueadas.");
+      return;
+    }
     if (!paymentVerified && !hasExistingSeatEligibility()) { alert(getMissingRequirementMessage()); return; }
     if (DISABLED_SLOTS.has(slot)) return;
 
@@ -1732,6 +1832,7 @@
 
   function updateSelectionUI() {
     const banner = document.getElementById("selectedInfo"), btn = document.getElementById("reserveBtn");
+    if (!banner || !btn) return;
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const total = calculateTotalAmount();
     if (!paymentVerified && !hasExistingSeatEligibility()) { banner.textContent = getMissingRequirementMessage(); btn.disabled = true; return; }
@@ -1791,10 +1892,13 @@
   async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const rec = getBrandSheetRecord(brand);
-    const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
-    const totalImport = calculateTotalAmount(), amountPaid = Number(((totalImport * selectedPercentage) / 100).toFixed(2));
+    const t = rec && rec.standType ? rec.standType : document.getElementById("standTypeSelect").value;
+    const f = rec && rec.furniture ? rec.furniture : document.getElementById("furnitureSelect").value;
+    const totalImport = rec && Number(rec.totalAmount || 0) > 0 ? Number(rec.totalAmount) : calculateTotalAmount();
+    const amountPaid = getAmountToPayNow();
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
     const remaining = Math.max(0, Number((totalImport - prevPaid - amountPaid).toFixed(2)));
+    const pct = totalImport > 0 ? Math.min(100, Math.round((amountPaid / totalImport) * 100)) : 100;
     const installment = document.getElementById("payInstallment").value, method = document.getElementById("payMethod").value;
     const reference = document.getElementById("payReference").value.trim(), contact = document.getElementById("payContact").value.trim();
     const statusEl = document.getElementById("paySaveStatus");
@@ -1802,21 +1906,21 @@
 
     if (!brand) { alert("Completa el nombre de tu Stand / Marca (ID)."); return; }
     if (!hasRef) { paymentVerified = false; updatePaymentGate(); alert("Ingresa el número de referencia de tu pago."); document.getElementById("payReference").focus(); return; }
-    if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Adjunta el comprobante / capture del pago."); document.getElementById("payCaptureFile").focus(); return; }
+    if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Debes adjuntar el capture del pago para poder continuar."); document.getElementById("payCaptureFile").focus(); return; }
 
     syncBrandName(brand);
     lastPaymentReport = {
       brand, standType: t, furniture: f, totalImport, installment,
-      percentage: selectedPercentage, amount: amountPaid, remaining, method, reference, contact
+      percentage: pct, amount: amountPaid, remaining, method, reference, contact
     };
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = `Anotando ${installment} en Google Sheets...`;
+      statusEl.textContent = `Anotando ${installment} (${formatMoney(amountPaid)}) en Google Sheets...`;
       try {
         const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            action: "payment", sessionId: SESSION_ID, brand, installment, percentage: `${selectedPercentage}%`,
+            action: "payment", sessionId: SESSION_ID, brand, installment, percentage: `${pct}%`,
             standType: t, furniture: f, totalAmount: totalImport, amount: amountPaid, remainingAmount: remaining,
             method, reference, captureLink: captureFileName,
             captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
@@ -1835,13 +1939,12 @@
     chosenStandSummary = { ...chosenStandSummary, brand, standType: t, furniture: f, pkg: formatPackageLabel(t, f) };
     updatePaymentSummary();
 
-    const targetLower = brand.trim().toLowerCase();
-    const alreadySeated = Object.values(standsStatus).some(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === targetLower);
-
-    if (alreadySeated) {
-      statusEl.textContent = `${installment} registrado en Google Sheets.`;
-      let msg = `Hola! Reporto cuota adicional de mi stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Cuota:* ${installment} (${selectedPercentage}%)\n- *Monto abonado:* ${formatMoney(amountPaid)}\n- *Saldo pendiente:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}`;
-      msg += captureFileName ? `\n- *Capture:* ${captureFileName} (adjunto por aquí)` : "";
+    const seatLocked = isBrandSeatLocked(brand);
+    if (seatLocked) {
+      const seatLabel = getBrandAssignedSeats(brand).map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
+      statusEl.textContent = `${installment} anexado en Google Sheets. Abriendo WhatsApp...`;
+      triggerCaptureDownloadForWhatsApp();
+      const msg = `Hola! Reporto el pago de saldo/cuota de mi stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Puesto asignado:* ${seatLabel}\n- *Cuota:* ${installment}\n- *Monto abonado:* ${formatMoney(amountPaid)}\n- *Saldo pendiente:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}\n- *Comprobante:* ${captureFileName} (adjunto/descargado por aquí)`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
       return;
     }
@@ -1856,6 +1959,10 @@
   }
 
   async function submitReservation() {
+    if (isBrandSeatLocked(loggedInBrandId)) {
+      alert("Este stand ya tiene un puesto asignado.");
+      return;
+    }
     if (!paymentVerified && !hasExistingSeatEligibility()) { alert(getMissingRequirementMessage()); updatePaymentGate(); return; }
     const brand = document.getElementById("brandName").value.trim() || loggedInBrandId;
     const cat = document.getElementById("brandCategory").value.trim();
@@ -1886,6 +1993,7 @@
 
     clearSelection(); updateSelectionUI(); renderMap(); refreshBrandSuggestions();
     chosenStandSummary = { brand, place: `${currentZone.name} — ${placesText}`, pkg: formatPackageLabel(t, f), standType: t, furniture: f };
+    syncSeatLockState();
     updatePaymentSummary();
     updateBrandStatusBanner();
 
@@ -1905,14 +2013,16 @@
 
     const payData = lastPaymentReport || {
       brand, totalImport: total, installment: document.getElementById("payInstallment").value,
-      percentage: selectedPercentage, amount: Number(((total * selectedPercentage) / 100).toFixed(2)),
-      remaining: Math.max(0, Number((total - (total * selectedPercentage) / 100).toFixed(2))),
+      percentage: total > 0 ? Math.round((getAmountToPayNow() / total) * 100) : 100,
+      amount: getAmountToPayNow(),
+      remaining: Math.max(0, Number((total - getAmountToPayNow()).toFixed(2))),
       method: document.getElementById("payMethod").value, reference: document.getElementById("payReference").value.trim(),
       contact
     };
     let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Importe total:* ${formatMoney(payData.totalImport)}\n- *Cuota:* ${payData.installment} (${payData.percentage}%)\n- *Monto abonado:* ${formatMoney(payData.amount)}\n- *Saldo pendiente:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
     msg += captureFileName ? `\n- *Capture:* ${captureFileName} (adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture por aquí)`;
 
+    triggerCaptureDownloadForWhatsApp();
     statusEl.textContent = "Listo. Abriendo WhatsApp...";
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
   }
