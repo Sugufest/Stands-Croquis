@@ -53,6 +53,10 @@
     }
 
     .croquis-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
+    .croquis-fallback {
+      display: none; padding: 18px; border-radius: 8px; border: 1px dashed var(--border);
+      background: var(--card-2); color: var(--muted); font-size: 0.85rem; text-align: center;
+    }
     .legend { display: flex; gap: 14px; justify-content: center; margin: 10px 0 14px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
     .legend span { display: flex; align-items: center; gap: 6px; }
     .dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
@@ -77,7 +81,9 @@
       aspect-ratio: 1 / 1; border: none; border-radius: 8px; font-weight: 700;
       font-size: 0.74rem; color: #fff; cursor: pointer; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 4px; text-align: center; overflow: hidden;
+      transition: transform 0.06s ease, background-color 0.1s ease;
     }
+    .booth-btn:active:not(:disabled) { transform: scale(0.96); }
     .booth-btn.free { background: var(--free); }
     .booth-btn.free:hover { background: var(--free-hover); }
     .booth-btn.occupied { background: #3a181c; color: #fca5a5; border: 2px solid var(--occupied); cursor: not-allowed; }
@@ -209,7 +215,6 @@
     <button class="nav-tab" id="tabMapBtn" onclick="switchView('map')">2. Elegir y Apartar Stand</button>
   </nav>
 
-  <!-- Pestaña inicial: Iniciar sesión con ID / Nombre de emprendimiento -->
   <section id="viewLogin" class="view-section active">
     <div class="login-wrap">
       <div class="card">
@@ -351,7 +356,10 @@
     <div class="grid-layout">
       <div class="card">
         <h2>1. Croquis General</h2>
-        <img src="croquis.png" alt="Croquis del evento" class="croquis-img">
+        <img src="croquis.png" alt="Croquis del evento" class="croquis-img" onerror="this.style.display='none'; document.getElementById('croquisFallback').style.display='block';">
+        <div class="croquis-fallback" id="croquisFallback">
+          Sube la imagen <strong>croquis.png</strong> en la raíz del repositorio <strong>Stands-Croquis</strong> para visualizar el plano aquí.
+        </div>
       </div>
       <div class="card">
         <h2>2. Toca tu Cuadro en el Mapa</h2>
@@ -473,7 +481,6 @@
 
   function loginWithBrandId() {
     const rawId = document.getElementById("loginIdInput").value.trim();
-    const note = document.getElementById("loginStatusNote");
     if (!rawId) {
       alert("Escribe el nombre de tu emprendimiento como ID para iniciar sesión.");
       document.getElementById("loginIdInput").focus();
@@ -483,7 +490,6 @@
     document.getElementById("sessionBar").classList.add("active");
     document.getElementById("mainNav").classList.add("active");
     document.getElementById("viewLogin").classList.remove("active");
-    note.textContent = "";
     switchView("payment");
   }
 
@@ -603,11 +609,8 @@
     });
   }
 
-  async function switchView(viewName) {
-    if (!loggedInBrandId) {
-      logoutBrandSession();
-      return;
-    }
+  function switchView(viewName) {
+    if (!loggedInBrandId) { logoutBrandSession(); return; }
     if (viewName === "map" && !paymentVerified) {
       alert(getMissingRequirementMessage());
       updatePaymentGate();
@@ -623,8 +626,8 @@
       if (isFoodStandType(document.getElementById("standTypeSelect").value) && currentZone.id !== "COM") {
         currentZone = ZONES[0]; clearSelection(); renderTabs();
       }
-      await refreshRemoteState();
       renderMap(); updateSelectionUI(); updatePaymentGate();
+      refreshRemoteState(); // en segundo plano sin frenar la vista
     }
   }
 
@@ -701,63 +704,69 @@
   }
 
   async function refreshRemoteState() {
+    const tasks = [];
     if (GOOGLE_SHEET_CSV_URL.startsWith("http")) {
-      try {
-        const csv = await (await fetch(GOOGLE_SHEET_CSV_URL + "&t=" + Date.now())).text();
-        csv.split(/\r?\n/).slice(1).forEach(line => {
-          if (!line.trim()) return;
-          const c = line.split(","), id = c[0]?.trim() || "";
-          if (standsStatus[id]) {
-            standsStatus[id].status = c[3]?.trim() || "Libre";
-            standsStatus[id].brand = c[4]?.trim() || "";
-            standsStatus[id].logo = c[5]?.trim() || "";
-          }
-        });
-      } catch (e) { console.error(e); }
+      tasks.push(
+        fetch(GOOGLE_SHEET_CSV_URL + "&t=" + Date.now())
+          .then(r => r.text())
+          .then(csv => {
+            csv.split(/\r?\n/).slice(1).forEach(line => {
+              if (!line.trim()) return;
+              const c = line.split(","), id = c[0]?.trim() || "";
+              if (standsStatus[id]) {
+                standsStatus[id].status = c[3]?.trim() || "Libre";
+                standsStatus[id].brand = c[4]?.trim() || "";
+                standsStatus[id].logo = c[5]?.trim() || "";
+              }
+            });
+          })
+          .catch(() => {})
+      );
     }
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      try {
-        const res = await fetch(APPS_SCRIPT_WEB_APP_URL + "?t=" + Date.now());
-        const json = await res.json();
-        if (json && json.ok && json.holds) activeHolds = json.holds;
-      } catch (e) { console.error(e); }
+      tasks.push(
+        fetch(APPS_SCRIPT_WEB_APP_URL + "?t=" + Date.now())
+          .then(r => r.json())
+          .then(json => { if (json && json.ok && json.holds) activeHolds = json.holds; })
+          .catch(() => {})
+      );
     }
-    renderMap();
+    await Promise.all(tasks);
+    if (document.getElementById("viewMap").classList.contains("active")) renderMap();
     refreshBrandSuggestions();
   }
 
-  async function sendHoldRequest(code, brand) {
-    if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http") || !code) return true;
-    try {
-      const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "hold", code, sessionId: SESSION_ID, brand })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        await refreshRemoteState();
-        alert(data.message || "Ese puesto ya está ocupado o en proceso por otro stand.");
-        return false;
-      }
-      activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: data.expiresAt || (Date.now() + 600000) };
-      return true;
-    } catch (e) {
-      await refreshRemoteState();
-      return !isTaken(standsStatus[code]?.status) && !isHeldByOther(code);
-    }
+  // Envía el hold en segundo plano para que el clic sea instantáneo; si otro lo tomó un segundo antes, revierte
+  function sendHoldInBackground(code, brand, rollbackFn) {
+    if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http") || !code) return;
+    activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: Date.now() + 600000 };
+    fetch(APPS_SCRIPT_WEB_APP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "hold", code, sessionId: SESSION_ID, brand })
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (!data.ok) {
+          delete activeHolds[code];
+          if (typeof rollbackFn === "function") rollbackFn();
+          refreshRemoteState();
+          alert(data.message || "Otro stand eligió ese puesto un segundo antes.");
+        } else if (data.expiresAt) {
+          activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: data.expiresAt };
+        }
+      })
+      .catch(() => {});
   }
 
-  async function releaseMyHold(code) {
+  function releaseMyHold(code) {
     if (!code) return;
     if (activeHolds[code]?.sessionId === SESSION_ID) delete activeHolds[code];
     if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http")) return;
-    try {
-      await fetch(APPS_SCRIPT_WEB_APP_URL, {
-        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "release_hold", code, sessionId: SESSION_ID })
-      });
-    } catch (e) {}
+    fetch(APPS_SCRIPT_WEB_APP_URL, {
+      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "release_hold", code, sessionId: SESSION_ID })
+    }).catch(() => {});
   }
 
   function renderTabs() {
@@ -766,9 +775,11 @@
       const b = document.createElement("button");
       b.className = "zone-btn" + (z.id === currentZone.id ? " active" : "");
       b.textContent = z.name;
-      b.onclick = async () => {
-        if (mainSlot !== null && currentZone.type === "tent") await releaseMyHold(`${currentZone.id}-${mainSlot}`);
-        currentZone = z; clearSelection(); updateSelectionUI(); renderTabs(); await refreshRemoteState(); renderMap();
+      b.onclick = () => {
+        if (mainSlot !== null && currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${mainSlot}`);
+        if (halfSlot !== null && currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${halfSlot}`);
+        currentZone = z; clearSelection(); updateSelectionUI(); renderTabs(); renderMap();
+        refreshRemoteState();
       };
       el.appendChild(b);
     });
@@ -788,14 +799,17 @@
     document.getElementById("modeHint").textContent = isHalf
       ? `${t} (1.5 cuadros): toca tu cuadro principal y luego toca un cuadro vecino para tu 1/2 cuadro extra.`
       : `${t} (1 cuadro): toca el cuadro libre que deseas ocupar.`;
-    if (!isHalf && halfSlot !== null) { halfSlot = null; if (mainSlot !== null && currentZone.type === "tent") selectedSlots = [`${currentZone.id}-${mainSlot}`]; }
+    if (!isHalf && halfSlot !== null) {
+      if (currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${halfSlot}`);
+      halfSlot = null;
+      if (mainSlot !== null && currentZone.type === "tent") selectedSlots = [`${currentZone.id}-${mainSlot}`];
+    }
     updateSelectionUI(); renderMap(); renderDemoTent();
   }
 
-  async function handleSlotClick(slot) {
+  function handleSlotClick(slot) {
     if (!paymentVerified || !hasReferenceAndCapture().ok) { alert(getMissingRequirementMessage()); return; }
     if (DISABLED_SLOTS.has(slot)) return;
-    await refreshRemoteState();
 
     const isHalf = isHalfAndHalfType(document.getElementById("standTypeSelect").value);
     const brand = document.getElementById("brandName").value.trim() || loggedInBrandId || "En proceso";
@@ -803,13 +817,12 @@
     if (currentZone.type !== "tent") {
       if (isTaken(standsStatus[currentZone.id].status) || isHeldByOther(currentZone.id)) {
         alert("Ese puesto ya está apartado o en proceso por otro stand.");
-        renderMap(); return;
+        return;
       }
-      if (mainSlot === currentZone.id) { await releaseMyHold(currentZone.id); clearSelection(); }
+      if (mainSlot === currentZone.id) { releaseMyHold(currentZone.id); clearSelection(); }
       else {
-        const ok = await sendHoldRequest(currentZone.id, brand);
-        if (!ok) { renderMap(); return; }
         mainSlot = currentZone.id; halfSlot = null; selectedSlots = [currentZone.id];
+        sendHoldInBackground(currentZone.id, brand, () => { clearSelection(); renderMap(); updateSelectionUI(); });
       }
       updateSelectionUI(); renderMap(); return;
     }
@@ -817,38 +830,41 @@
     const code = `${currentZone.id}-${slot}`;
     if (isTaken(standsStatus[code].status) || isHeldByOther(code)) {
       alert("Ese puesto ya está apartado o en proceso por otro stand.");
-      renderMap(); return;
+      return;
     }
 
     if (!isHalf) {
-      if (mainSlot === slot) { await releaseMyHold(code); clearSelection(); }
+      if (mainSlot === slot) { releaseMyHold(code); clearSelection(); }
       else {
-        if (mainSlot !== null) await releaseMyHold(`${currentZone.id}-${mainSlot}`);
-        const ok = await sendHoldRequest(code, brand);
-        if (!ok) { clearSelection(); renderMap(); updateSelectionUI(); return; }
+        if (mainSlot !== null) releaseMyHold(`${currentZone.id}-${mainSlot}`);
         mainSlot = slot; halfSlot = null; selectedSlots = [code];
+        sendHoldInBackground(code, brand, () => {
+          if (mainSlot === slot) { clearSelection(); renderMap(); updateSelectionUI(); }
+        });
       }
       updateSelectionUI(); renderMap(); return;
     }
 
     if (mainSlot === null) {
-      const ok = await sendHoldRequest(code, brand);
-      if (!ok) { renderMap(); return; }
       mainSlot = slot; halfSlot = null; selectedSlots = [code];
+      sendHoldInBackground(code, brand, () => {
+        if (mainSlot === slot) { clearSelection(); renderMap(); updateSelectionUI(); }
+      });
     } else if (slot === mainSlot) {
-      await releaseMyHold(code);
-      if (halfSlot !== null) await releaseMyHold(`${currentZone.id}-${halfSlot}`);
+      releaseMyHold(code);
+      if (halfSlot !== null) releaseMyHold(`${currentZone.id}-${halfSlot}`);
       clearSelection();
     } else if (halfSlot === slot) {
-      await releaseMyHold(code);
+      releaseMyHold(code);
       halfSlot = null; selectedSlots = [`${currentZone.id}-${mainSlot}`];
     } else if (!(ADJACENT_SLOTS[mainSlot] || []).includes(slot)) {
       alert("Para 1.5 cuadros, toca un cuadro vecino al principal o toca de nuevo tu cuadro principal.");
       return;
     } else {
-      const ok = await sendHoldRequest(code, brand);
-      if (!ok) { renderMap(); return; }
       halfSlot = slot; selectedSlots = [`${currentZone.id}-${mainSlot}`, `${currentZone.id}-${halfSlot}`];
+      sendHoldInBackground(code, brand, () => {
+        if (halfSlot === slot) { halfSlot = null; selectedSlots = [`${currentZone.id}-${mainSlot}`]; renderMap(); updateSelectionUI(); }
+      });
     }
     updateSelectionUI(); renderMap();
   }
@@ -925,7 +941,7 @@
     }
   }
 
-  async function submitPaymentReport() {
+  function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
@@ -943,32 +959,28 @@
     syncBrandName(brand);
     lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Subiendo capture a Drive y registrando pago...";
-      try {
-        await fetch(APPS_SCRIPT_WEB_APP_URL, {
-          method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "payment", sessionId: SESSION_ID, brand, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`,
-            standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
-            method, reference, captureLink: captureFileName,
-            captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
-          })
-        });
-      } catch (e) { console.error(e); }
+      statusEl.textContent = "Subiendo capture y pasando al croquis...";
+      fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "payment", sessionId: SESSION_ID, brand, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`,
+          standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
+          method, reference, captureLink: captureFileName,
+          captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
+        })
+      }).catch(() => {});
     }
 
     paymentVerified = true;
     updatePaymentGate();
     chosenStandSummary = { ...chosenStandSummary, brand, standType: t, furniture: f, pkg: formatPackageLabel(t, f) };
     updatePaymentSummary();
-    statusEl.textContent = "Pago y capture verificados. Ahora elige tu puesto en el croquis...";
     document.getElementById("viewMap").classList.add("active");
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("tabMapBtn").classList.add("active");
     document.getElementById("tabPayBtn").classList.remove("active");
     if (isFoodStandType(t) && currentZone.id !== "COM") { currentZone = ZONES[0]; clearSelection(); renderTabs(); }
-    await refreshRemoteState();
-    renderMap(); updateSelectionUI();
+    renderMap(); updateSelectionUI(); refreshRemoteState();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -978,7 +990,6 @@
       updatePaymentGate();
       return;
     }
-    await refreshRemoteState();
     const brand = document.getElementById("brandName").value.trim() || loggedInBrandId;
     const cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
@@ -1011,19 +1022,17 @@
     updatePaymentSummary();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Guardando apartado definitivo y subiendo logo...";
-      try {
-        await fetch(APPS_SCRIPT_WEB_APP_URL, {
-          method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "reserve", sessionId: SESSION_ID, zone: currentZone.name,
-            codes: mainCode + (halfCode ? ` (+1/2 en ${halfCode})` : ""),
-            codesArray: [mainCode], mainCode, halfCode, places: placesText, standType: t, furniture: f,
-            totalAmount: total, mode: `${formatPackageLabel(t, f)} ($${total})`, brand, category: cat, contact,
-            logoFileName, logoMimeType, logoBase64: logoBase64Data
-          })
-        });
-      } catch (e) { console.error(e); }
+      statusEl.textContent = "Guardando apartado definitivo...";
+      fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reserve", sessionId: SESSION_ID, zone: currentZone.name,
+          codes: mainCode + (halfCode ? ` (+1/2 en ${halfCode})` : ""),
+          codesArray: [mainCode], mainCode, halfCode, places: placesText, standType: t, furniture: f,
+          totalAmount: total, mode: `${formatPackageLabel(t, f)} ($${total})`, brand, category: cat, contact,
+          logoFileName, logoMimeType, logoBase64: logoBase64Data
+        })
+      }).catch(() => {});
     }
 
     const payData = lastPaymentReport || {
