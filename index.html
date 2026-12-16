@@ -82,6 +82,18 @@
       display: none; padding: 18px; border-radius: 8px; border: 1px dashed var(--border);
       background: var(--card-2); color: var(--muted); font-size: 0.85rem; text-align: center;
     }
+    .staff-croquis-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .staff-croquis-grid {
+      display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: center;
+    }
+    @media (max-width: 760px) { .staff-croquis-grid { grid-template-columns: 1fr; } }
+    .staff-croquis-preview {
+      max-height: 170px; width: 100%; object-fit: contain; border-radius: 8px;
+      border: 1px solid var(--border); background: #121417; display: none;
+    }
     .legend { display: flex; gap: 14px; justify-content: center; margin: 10px 0 14px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
     .legend span { display: flex; align-items: center; gap: 6px; }
     .dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
@@ -542,9 +554,9 @@
     <div class="grid-layout">
       <div class="card">
         <h2>1. Croquis General</h2>
-        <img src="croquis.png" alt="Croquis del evento" class="croquis-img" onerror="this.style.display='none'; document.getElementById('croquisFallback').style.display='block';">
+        <img id="generalCroquisImg" src="croquis.png" alt="Croquis del evento" class="croquis-img" onerror="handleCroquisImgError()">
         <div class="croquis-fallback" id="croquisFallback">
-          Sube la imagen <strong>croquis.png</strong> en la raíz del repositorio <strong>Stands-Croquis</strong> para visualizar el plano aquí.
+          Aún no hay un croquis cargado. El staff puede subir el croquis del evento desde el panel <strong>Acceso Staff</strong>.
         </div>
       </div>
       <div class="card" id="mapSelectionCard">
@@ -612,6 +624,26 @@
           <button type="button" class="btn-export" onclick="exportTentsListAsImage()">Exportar Lista de Toldos (Imagen)</button>
           <button type="button" class="btn-secondary" onclick="loadStaffDashboard()">Actualizar datos</button>
           <button type="button" class="btn-mini-danger" onclick="exitStaffPanel()">Cerrar sesión Staff</button>
+        </div>
+      </div>
+
+      <div class="staff-croquis-box">
+        <h2 style="margin-top:0;">Croquis del Evento (Solo Staff)</h2>
+        <div class="staff-croquis-grid">
+          <div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label for="staffCroquisInput">Subir o actualizar imagen del croquis</label>
+              <input type="file" id="staffCroquisInput" accept="image/*" onchange="handleStaffCroquisFile(this)">
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn-mini-success" id="saveCroquisBtn" onclick="saveStaffCroquis()">Guardar croquis del evento</button>
+              <button type="button" class="btn-mini-danger" onclick="clearStaffCroquis()">Quitar croquis</button>
+              <span id="staffCroquisStatus" style="font-size:0.8rem; color:var(--muted);"></span>
+            </div>
+          </div>
+          <div>
+            <img id="staffCroquisPreviewImg" alt="Vista previa del croquis del evento" class="staff-croquis-preview">
+          </div>
         </div>
       </div>
 
@@ -709,6 +741,7 @@
   const SESSION_ID = "sess_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
   const STAFF_NOTES_STORAGE_KEY = "sugufest_staff_notes_v1";
   const BRAND_PAYMENTS_STORAGE_KEY = "sugufest_brand_payments_v1";
+  const EVENT_CROQUIS_STORAGE_KEY = "sugufest_event_croquis_v1";
 
   const PAYMENT_INFO = {
     pagoMovil: "Banco: XXXXX | Teléfono: XXXXXXXXX | C.I./RIF: V-XXXXXXXX",
@@ -745,6 +778,7 @@
   let demoMainSlot = null, demoHalfSlot = null;
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
   let captureFileName = "", captureMimeType = "", captureBase64Data = "", capturePreviewDataUrl = "";
+  let croquisFileName = "", croquisMimeType = "", croquisBase64Data = "", croquisDataUrl = "";
   let loggedInBrandId = "", paymentVerified = false, lastPaymentReport = null;
   let staffSessionPassword = "", staffCurrentZone = ZONES[0], staffStandsCache = [], staffHoldsCache = {}, staffBrandsCache = [];
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
@@ -760,6 +794,120 @@
 
   let staffNotesMap = loadLocalJson(STAFF_NOTES_STORAGE_KEY, {});
   let localBrandPaymentsMap = loadLocalJson(BRAND_PAYMENTS_STORAGE_KEY, {});
+  let savedCroquisLocal = loadLocalJson(EVENT_CROQUIS_STORAGE_KEY, null);
+  if (savedCroquisLocal && savedCroquisLocal.url) {
+    croquisDataUrl = sanitizeUrl(savedCroquisLocal.url);
+    croquisFileName = savedCroquisLocal.name || "croquis.png";
+  }
+
+  function applyCroquisToViews() {
+    const imgEl = document.getElementById("generalCroquisImg");
+    const fbEl = document.getElementById("croquisFallback");
+    const staffPrevEl = document.getElementById("staffCroquisPreviewImg");
+    const staffStatusEl = document.getElementById("staffCroquisStatus");
+
+    const activeSrc = croquisDataUrl || "croquis.png";
+    if (imgEl) {
+      imgEl.style.display = "block";
+      if (fbEl) fbEl.style.display = "none";
+      if (imgEl.getAttribute("src") !== activeSrc) {
+        imgEl.src = activeSrc;
+      }
+    }
+    if (staffPrevEl) {
+      if (croquisDataUrl) {
+        staffPrevEl.src = croquisDataUrl;
+        staffPrevEl.style.display = "block";
+      } else {
+        staffPrevEl.removeAttribute("src");
+        staffPrevEl.style.display = "none";
+      }
+    }
+    if (staffStatusEl && !staffStatusEl.textContent) {
+      staffStatusEl.textContent = croquisDataUrl ? `Activo: ${croquisFileName || "croquis"}` : "Sin croquis personalizado activo.";
+    }
+  }
+
+  function handleCroquisImgError() {
+    const imgEl = document.getElementById("generalCroquisImg");
+    const fbEl = document.getElementById("croquisFallback");
+    if (croquisDataUrl && imgEl && imgEl.src !== croquisDataUrl) {
+      imgEl.src = croquisDataUrl;
+      return;
+    }
+    if (imgEl) imgEl.style.display = "none";
+    if (fbEl) fbEl.style.display = "block";
+  }
+
+  function handleStaffCroquisFile(input) {
+    const statusEl = document.getElementById("staffCroquisStatus");
+    readImageFile(input, d => {
+      if (!d) return;
+      croquisFileName = d.name;
+      croquisMimeType = d.type;
+      croquisBase64Data = d.base64;
+      croquisDataUrl = d.url;
+      applyCroquisToViews();
+      if (statusEl) statusEl.textContent = `Seleccionado: ${d.name} (pulsa "Guardar croquis del evento")`;
+    });
+  }
+
+  async function saveStaffCroquis() {
+    const statusEl = document.getElementById("staffCroquisStatus");
+    if (!croquisDataUrl) {
+      alert("Primero selecciona una imagen de croquis.");
+      return;
+    }
+    saveLocalJson(EVENT_CROQUIS_STORAGE_KEY, { name: croquisFileName || "croquis.png", url: croquisDataUrl });
+    applyCroquisToViews();
+    if (statusEl) statusEl.textContent = "Guardando croquis...";
+
+    if (staffSessionPassword && APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      try {
+        const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "staff_save_croquis",
+            password: staffSessionPassword,
+            croquisFileName: croquisFileName || "croquis.png",
+            croquisMimeType: croquisMimeType || "image/png",
+            croquisBase64: croquisBase64Data
+          })
+        });
+        const data = await res.json();
+        const remoteUrl = sanitizeUrl(data?.croquisUrl || data?.staffMeta?.croquisUrl || "");
+        if (data && data.ok && remoteUrl) {
+          croquisDataUrl = remoteUrl;
+          saveLocalJson(EVENT_CROQUIS_STORAGE_KEY, { name: croquisFileName || "croquis.png", url: croquisDataUrl });
+          applyCroquisToViews();
+        }
+      } catch (_) {}
+    }
+    if (statusEl) statusEl.textContent = `Croquis guardado (${croquisFileName || "croquis"}).`;
+  }
+
+  async function clearStaffCroquis() {
+    if (!confirm("¿Seguro que deseas quitar el croquis personalizado del evento?")) return;
+    croquisFileName = "";
+    croquisMimeType = "";
+    croquisBase64Data = "";
+    croquisDataUrl = "";
+    const inp = document.getElementById("staffCroquisInput");
+    if (inp) inp.value = "";
+    try { localStorage.removeItem(EVENT_CROQUIS_STORAGE_KEY); } catch (_) {}
+    applyCroquisToViews();
+
+    if (staffSessionPassword && APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      try {
+        await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "staff_save_croquis", password: staffSessionPassword, clear: true })
+        });
+      } catch (_) {}
+    }
+    const statusEl = document.getElementById("staffCroquisStatus");
+    if (statusEl) statusEl.textContent = "Croquis personalizado eliminado.";
+  }
 
   function normalizeBrandKey(brandName) {
     return String(brandName || "").trim().toLowerCase();
@@ -1161,6 +1309,7 @@
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("viewMap").classList.remove("active");
     document.getElementById("viewStaff").classList.add("active");
+    applyCroquisToViews();
   }
   function exitStaffPanel() {
     staffSessionPassword = "";
@@ -1521,6 +1670,12 @@
       staffNotesMap = { ...data.staffMeta.notes };
       saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
     }
+    const remoteCroquis = sanitizeUrl(data.croquisUrl || data.staffMeta?.croquisUrl || "");
+    if (remoteCroquis) {
+      croquisDataUrl = remoteCroquis;
+      saveLocalJson(EVENT_CROQUIS_STORAGE_KEY, { name: croquisFileName || "croquis.png", url: croquisDataUrl });
+      applyCroquisToViews();
+    }
 
     const brandsList = Array.isArray(data.brands) ? data.brands : staffBrandsCache;
     const stands = Array.isArray(data.stands) ? data.stands : staffStandsCache;
@@ -1878,6 +2033,7 @@
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
     syncSeatLockState();
+    applyCroquisToViews();
     if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); updateBrandStatusBanner(); }
     else { syncActiveZoneWithStandType(); renderMap(); updateSelectionUI(); updatePaymentGate(); refreshRemoteState(); }
   }
@@ -1991,6 +2147,12 @@
                 const idx = staffBrandsCache.findIndex(b => normalizeBrandKey(b.brand) === k);
                 if (idx >= 0) staffBrandsCache[idx] = { ...staffBrandsCache[idx], ...bp };
                 else staffBrandsCache.push(bp);
+              }
+              const remoteCroquis = sanitizeUrl(json.croquisUrl || json.staffMeta?.croquisUrl || "");
+              if (remoteCroquis) {
+                croquisDataUrl = remoteCroquis;
+                saveLocalJson(EVENT_CROQUIS_STORAGE_KEY, { name: croquisFileName || "croquis.png", url: croquisDataUrl });
+                applyCroquisToViews();
               }
               if (json.staffMeta && json.staffMeta.notes) {
                 staffNotesMap = { ...json.staffMeta.notes };
@@ -2289,6 +2451,7 @@
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("tabMapBtn").classList.add("active");
     document.getElementById("tabPayBtn").classList.remove("active");
+    applyCroquisToViews();
     syncActiveZoneWithStandType();
     renderMap(); updateSelectionUI(); refreshRemoteState();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2364,7 +2527,7 @@
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
-  renderBankBox(); initDefaultData(); syncAvailableInstallmentOptions(null); syncActiveZoneWithStandType(); renderMap();
+  applyCroquisToViews(); renderBankBox(); initDefaultData(); syncAvailableInstallmentOptions(null); syncActiveZoneWithStandType(); renderMap();
   handleTypeOrFurnitureChange(); updatePaymentSummary(); updatePaymentGate(); refreshRemoteState();
 </script>
 </body>
