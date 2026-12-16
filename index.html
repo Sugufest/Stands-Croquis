@@ -462,6 +462,22 @@
   function formatMoney(v) { return `$${(Number(v) || 0).toFixed(2)}`; }
   function isTaken(s) { const low = (s || "").toLowerCase(); return low === "ocupado" || low === "apartado"; }
 
+  function getAllowedZones() {
+    const foodOnly = isFoodStandType(document.getElementById("standTypeSelect").value);
+    return ZONES.filter(z => foodOnly ? z.id === "COM" : z.id !== "COM");
+  }
+
+  function syncActiveZoneWithStandType() {
+    const allowed = getAllowedZones();
+    if (!allowed.some(z => z.id === currentZone.id)) {
+      if (mainSlot !== null && currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${mainSlot}`);
+      if (halfSlot !== null && currentZone.type === "tent") releaseMyHold(`${currentZone.id}-${halfSlot}`);
+      currentZone = allowed[0];
+      clearSelection();
+    }
+    renderTabs();
+  }
+
   function isHeldByOther(code) {
     const h = activeHolds[code];
     if (!h) return false;
@@ -623,11 +639,9 @@
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
     if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); }
     else {
-      if (isFoodStandType(document.getElementById("standTypeSelect").value) && currentZone.id !== "COM") {
-        currentZone = ZONES[0]; clearSelection(); renderTabs();
-      }
+      syncActiveZoneWithStandType();
       renderMap(); updateSelectionUI(); updatePaymentGate();
-      refreshRemoteState(); // en segundo plano sin frenar la vista
+      refreshRemoteState();
     }
   }
 
@@ -736,7 +750,6 @@
     refreshBrandSuggestions();
   }
 
-  // Envía el hold en segundo plano para que el clic sea instantáneo; si otro lo tomó un segundo antes, revierte
   function sendHoldInBackground(code, brand, rollbackFn) {
     if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http") || !code) return;
     activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: Date.now() + 600000 };
@@ -770,8 +783,10 @@
   }
 
   function renderTabs() {
-    const el = document.getElementById("zoneTabs"); el.innerHTML = "";
-    ZONES.forEach(z => {
+    const el = document.getElementById("zoneTabs");
+    el.innerHTML = "";
+    const allowedZones = getAllowedZones();
+    allowedZones.forEach(z => {
       const b = document.createElement("button");
       b.className = "zone-btn" + (z.id === currentZone.id ? " active" : "");
       b.textContent = z.name;
@@ -804,6 +819,7 @@
       halfSlot = null;
       if (mainSlot !== null && currentZone.type === "tent") selectedSlots = [`${currentZone.id}-${mainSlot}`];
     }
+    syncActiveZoneWithStandType();
     updateSelectionUI(); renderMap(); renderDemoTent();
   }
 
@@ -979,7 +995,7 @@
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("tabMapBtn").classList.add("active");
     document.getElementById("tabPayBtn").classList.remove("active");
-    if (isFoodStandType(t) && currentZone.id !== "COM") { currentZone = ZONES[0]; clearSelection(); renderTabs(); }
+    syncActiveZoneWithStandType();
     renderMap(); updateSelectionUI(); refreshRemoteState();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1049,7 +1065,7 @@
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
-  renderBankBox(); initDefaultData(); renderTabs(); renderMap();
+  renderBankBox(); initDefaultData(); syncActiveZoneWithStandType(); renderMap();
   handleTypeOrFurnitureChange(); updatePaymentSummary(); updatePaymentGate(); refreshRemoteState();
 </script>
 </body>
