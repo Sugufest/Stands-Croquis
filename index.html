@@ -183,6 +183,11 @@
       border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer;
     }
     .btn-submit:hover { background: #15803d; }
+    .req-alert {
+      margin-top: 8px; padding: 9px 11px; border-radius: 8px;
+      background: #331518; border: 1px solid #ef4444; color: #fca5a5;
+      font-size: 0.82rem; font-weight: 600; display: none;
+    }
     .status-note { font-size: 0.82rem; color: var(--muted); text-align: center; margin-top: 8px; font-weight: 600; }
   </style>
 </head>
@@ -190,7 +195,7 @@
 <div class="container">
   <header>
     <h1>Sugu Fest — Gestión de Stands</h1>
-    <p>Primero reporta tu pago de alquiler y luego elige tu puesto en el croquis.</p>
+    <p>Primero reporta tu pago con referencia y capture para habilitar la elección de tu puesto.</p>
   </header>
 
   <nav class="main-nav">
@@ -277,16 +282,15 @@
 
         <div class="form-group">
           <label for="payReference">Número de referencia *</label>
-          <input type="text" id="payReference" placeholder="Ej. 00849201">
+          <input type="text" id="payReference" placeholder="Ej. 00849201" oninput="updatePaymentGate()">
         </div>
 
         <div class="form-group">
-          <label for="payCaptureFile">Capture del pago (se sube a Google Drive) o enlace</label>
+          <label for="payCaptureFile">Capture del pago (obligatorio para elegir puesto) *</label>
           <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
-          <input type="text" id="payCaptureLink" style="margin-top:6px" placeholder="O pega aquí el enlace de tu capture (opcional)">
           <div class="logo-preview-row">
             <img id="capturePreviewImg" alt="Vista previa del capture">
-            <span id="captureStatusText">Al enviar, el capture se guardará en Google Drive y pasarás a elegir tu puesto.</span>
+            <span id="captureStatusText">Debes adjuntar el capture del pago para poder continuar.</span>
           </div>
         </div>
 
@@ -295,7 +299,8 @@
           <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
         </div>
 
-        <button class="btn-submit" onclick="submitPaymentReport()">Enviar Pago e Ir a Elegir Puesto</button>
+        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Enviar Pago e Ir a Elegir Puesto</button>
+        <div class="req-alert" id="payGateAlert"></div>
         <div class="status-note" id="paySaveStatus"></div>
       </div>
 
@@ -368,6 +373,7 @@
           </div>
         </div>
         <button class="btn-primary-action" id="reserveBtn" disabled onclick="submitReservation()">Confirmar Puesto y Reportar por WhatsApp</button>
+        <div class="req-alert" id="mapGateAlert"></div>
         <div class="status-note" id="saveStatus"></div>
       </div>
     </div>
@@ -414,7 +420,7 @@
   let demoMainSlot = null, demoHalfSlot = null;
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
   let captureFileName = "", captureMimeType = "", captureBase64Data = "";
-  let lastPaymentReport = null;
+  let paymentVerified = false, lastPaymentReport = null;
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
 
   function loadSavedTwinCells() {
@@ -427,6 +433,39 @@
   function isHalfAndHalfType(v) { return v === "Avanzado" || v === "Avanzado (comida)"; }
   function formatMoney(v) { return `$${(Number(v) || 0).toFixed(2)}`; }
   function isTaken(s) { const low = (s || "").toLowerCase(); return low === "ocupado" || low === "apartado"; }
+
+  function hasReferenceAndCapture() {
+    const ref = document.getElementById("payReference").value.trim();
+    const hasRef = ref.length > 0;
+    const hasCap = Boolean(captureBase64Data || captureFileName);
+    return { hasRef, hasCap, ok: hasRef && hasCap };
+  }
+
+  function getMissingRequirementMessage() {
+    const { hasRef, hasCap } = hasReferenceAndCapture();
+    if (!hasRef && !hasCap) return "No puedes elegir puesto todavía: ingresa el número de referencia y adjunta el capture del pago.";
+    if (!hasRef) return "No puedes elegir puesto todavía: ingresa el número de referencia del pago.";
+    if (!hasCap) return "No puedes elegir puesto todavía: sube el capture del pago.";
+    if (!paymentVerified) return "Completa el reporte de pago y haz clic en 'Enviar Pago e Ir a Elegir Puesto' para habilitar el mapa.";
+    return "";
+  }
+
+  function updatePaymentGate() {
+    const { hasRef, hasCap } = hasReferenceAndCapture();
+    if (!hasRef || !hasCap) paymentVerified = false;
+    const msg = getMissingRequirementMessage();
+    const payAlert = document.getElementById("payGateAlert");
+    const mapAlert = document.getElementById("mapGateAlert");
+    if (payAlert) {
+      payAlert.textContent = (!hasRef || !hasCap) ? msg : "";
+      payAlert.style.display = (!hasRef || !hasCap) ? "block" : "none";
+    }
+    if (mapAlert) {
+      mapAlert.textContent = msg;
+      mapAlert.style.display = msg ? "block" : "none";
+    }
+    updateSelectionUI();
+  }
 
   function renderBankBox() {
     document.getElementById("bankDetailsBox").innerHTML = `
@@ -489,23 +528,36 @@
   function handleCaptureFile(input) {
     const img = document.getElementById("capturePreviewImg"), txt = document.getElementById("captureStatusText");
     readImageFile(input, d => {
-      if (!d) { captureFileName = captureMimeType = captureBase64Data = ""; img.style.display = "none"; return; }
+      if (!d) {
+        captureFileName = captureMimeType = captureBase64Data = "";
+        img.style.display = "none";
+        txt.textContent = "Debes adjuntar el capture del pago para poder continuar.";
+        updatePaymentGate();
+        return;
+      }
       captureFileName = d.name; captureMimeType = d.type; captureBase64Data = d.base64;
-      img.src = d.url; img.style.display = "block"; txt.textContent = `Listo para subir a Drive: ${d.name}`;
+      img.src = d.url; img.style.display = "block"; txt.textContent = `Capture listo: ${d.name}`;
+      updatePaymentGate();
     });
   }
 
   function switchView(viewName) {
+    if (viewName === "map" && !paymentVerified) {
+      const msg = getMissingRequirementMessage() || "Primero completa tu pago con número de referencia y capture.";
+      alert(msg);
+      updatePaymentGate();
+      return;
+    }
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
-    if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); }
+    if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); }
     else {
       if (isFoodStandType(document.getElementById("standTypeSelect").value) && currentZone.id !== "COM") {
         currentZone = ZONES[0]; clearSelection(); renderTabs();
       }
-      renderMap(); updateSelectionUI();
+      renderMap(); updateSelectionUI(); updatePaymentGate();
     }
   }
 
@@ -632,6 +684,7 @@
   }
 
   function handleTwinHalfClick(slot, side) {
+    if (!paymentVerified || !hasReferenceAndCapture().ok) { alert(getMissingRequirementMessage()); return; }
     if (DISABLED_SLOTS.has(slot)) return;
     const code = `${currentZone.id}-${slot}`, cell = twinCells[code];
     if (!cell?.[side] || isTaken(cell[side].status)) return;
@@ -642,6 +695,7 @@
   }
 
   function handleSlotClick(slot) {
+    if (!paymentVerified || !hasReferenceAndCapture().ok) { alert(getMissingRequirementMessage()); return; }
     if (DISABLED_SLOTS.has(slot)) return;
     const isHalf = isHalfAndHalfType(document.getElementById("standTypeSelect").value);
     if (currentZone.type !== "tent") {
@@ -677,6 +731,11 @@
     const banner = document.getElementById("selectedInfo"), btn = document.getElementById("reserveBtn");
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
+    if (!paymentVerified || !hasReferenceAndCapture().ok) {
+      banner.textContent = getMissingRequirementMessage();
+      btn.disabled = true;
+      return;
+    }
     if (selectedSlots.length === 0 || mainSlot === null) { banner.textContent = "Toca un cuadro verde en el mapa para comenzar"; btn.disabled = true; return; }
     if (!selectedTwinHalf && currentZone.type === "tent" && isHalfAndHalfType(t) && halfSlot === null) {
       banner.textContent = `${currentZone.name} — Principal: ${POS_NAMES[mainSlot]} | Ahora toca un cuadro vecino para el 1/2 cuadro extra`; btn.disabled = true; return;
@@ -751,11 +810,30 @@
     const amount = parseFloat(document.getElementById("payAmount").value) || 0;
     const remaining = Math.max(0, totalImport - amount);
     const method = document.getElementById("payMethod").value, reference = document.getElementById("payReference").value.trim();
-    const manualLink = document.getElementById("payCaptureLink").value.trim(), contact = document.getElementById("payContact").value.trim();
+    const contact = document.getElementById("payContact").value.trim();
     const statusEl = document.getElementById("paySaveStatus");
-    if (!brand || !amount || !reference || !contact) { alert("Completa Stand, Monto, Referencia y Contacto."); return; }
+    const { hasRef, hasCap } = hasReferenceAndCapture();
 
-    lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, manualLink, contact };
+    if (!brand || !amount || !contact) {
+      alert("Completa Nombre de Stand, Monto y Contacto.");
+      return;
+    }
+    if (!hasRef) {
+      paymentVerified = false;
+      updatePaymentGate();
+      alert("Debes ingresar el número de referencia del pago para poder continuar.");
+      document.getElementById("payReference").focus();
+      return;
+    }
+    if (!hasCap) {
+      paymentVerified = false;
+      updatePaymentGate();
+      alert("Debes subir el capture del pago para poder continuar.");
+      document.getElementById("payCaptureFile").focus();
+      return;
+    }
+
+    lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
       statusEl.textContent = "Subiendo capture a Drive y registrando pago...";
       try {
@@ -764,20 +842,34 @@
           body: JSON.stringify({
             action: "payment", brand, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`,
             standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
-            method, reference, captureLink: manualLink || captureFileName,
+            method, reference, captureLink: captureFileName,
             captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
           })
         });
       } catch (e) { console.error(e); }
     }
+
+    paymentVerified = true;
+    updatePaymentGate();
     document.getElementById("brandName").value = brand; document.getElementById("brandContact").value = contact;
     chosenStandSummary = { ...chosenStandSummary, brand, standType: t, furniture: f, pkg: formatPackageLabel(t, f) };
     updatePaymentSummary();
-    statusEl.textContent = "Pago registrado. Ahora elige tu puesto en el croquis...";
-    switchView("map"); window.scrollTo({ top: 0, behavior: "smooth" });
+    statusEl.textContent = "Pago y capture verificados. Ahora elige tu puesto en el croquis...";
+    document.getElementById("viewMap").classList.add("active");
+    document.getElementById("viewPayment").classList.remove("active");
+    document.getElementById("tabMapBtn").classList.add("active");
+    document.getElementById("tabPayBtn").classList.remove("active");
+    if (isFoodStandType(t) && currentZone.id !== "COM") { currentZone = ZONES[0]; clearSelection(); renderTabs(); }
+    renderMap(); updateSelectionUI();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function submitReservation() {
+    if (!paymentVerified || !hasReferenceAndCapture().ok) {
+      alert(getMissingRequirementMessage());
+      updatePaymentGate();
+      return;
+    }
     const brand = document.getElementById("brandName").value.trim(), cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
@@ -824,17 +916,17 @@
       amount: parseFloat(document.getElementById("payAmount").value) || 0,
       remaining: Math.max(0, total - (parseFloat(document.getElementById("payAmount").value) || 0)),
       method: document.getElementById("payMethod").value, reference: document.getElementById("payReference").value.trim() || "Por confirmar",
-      manualLink: document.getElementById("payCaptureLink").value.trim(), contact
+      contact
     };
     let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca:* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Concepto:* ${payData.installment} (${payData.percentage})\n- *Monto total:* ${formatMoney(payData.totalImport || total)}\n- *Monto pagado:* ${formatMoney(payData.amount)}\n- *Saldo restante:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
-    msg += payData.manualLink ? `\n- *Capture / Enlace:* ${payData.manualLink}` : captureFileName ? `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
+    msg += captureFileName ? `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
 
     statusEl.textContent = "Listo. Abriendo WhatsApp...";
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
   loadSavedTwinCells(); renderBankBox(); initDefaultData(); renderTabs(); renderMap();
-  handleTypeOrFurnitureChange(); updatePaymentSummary(); loadSheetData();
+  handleTypeOrFurnitureChange(); updatePaymentSummary(); updatePaymentGate(); loadSheetData();
 </script>
 </body>
 </html>
