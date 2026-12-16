@@ -13,7 +13,7 @@
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1060px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
     header { text-align: center; margin-bottom: 18px; }
     header h1 { margin: 0 0 6px; font-size: 1.65rem; color: #fff; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
@@ -45,7 +45,7 @@
 
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+      padding: 18px; box-shadow: 0 6px 16px rgba(0,0,0,0.28); margin-bottom: 16px;
     }
     .card h2 {
       margin: 0 0 14px; font-size: 1.15rem; color: #fff;
@@ -196,6 +196,68 @@
       font-size: 0.82rem; font-weight: 600; display: none;
     }
     .status-note { font-size: 0.82rem; color: var(--muted); text-align: center; margin-top: 8px; font-weight: 600; }
+
+    /* Estilos discretos y panel Staff */
+    .site-footer {
+      margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: #6b7280; flex-wrap: wrap; gap: 8px;
+    }
+    .staff-trigger-btn {
+      background: transparent; border: 1px solid #2b313a; color: #6b7280;
+      padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer;
+    }
+    .staff-trigger-btn:hover { color: #d1d5db; border-color: #4b5563; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      z-index: 999; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+    .modal-box h3 { margin: 0 0 8px; color: #fff; font-size: 1.1rem; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    .btn-secondary {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-weight: 600; cursor: pointer;
+    }
+
+    .staff-header-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .staff-kpis {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;
+    }
+    @media (max-width: 760px) { .staff-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); }
+    .kpi-val { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 4px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table.staff-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 780px; }
+    table.staff-table th, table.staff-table td {
+      padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle;
+    }
+    table.staff-table th { background: var(--card-2); color: #e5e7eb; font-weight: 700; }
+    .badge-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    }
+    .badge-apartado { background: #3a181c; color: #fca5a5; border: 1px solid #ef4444; }
+    .badge-hold { background: #2b173d; color: #e9d5ff; border: 1px solid #a855f7; }
+    .badge-libre { background: #122e24; color: #86efac; border: 1px solid #10b981; }
+    .btn-mini-danger {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid #ef4444; background: #331518;
+      color: #fca5a5; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-mini-link {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid #3b82f6; background: #162238;
+      color: #93c5fd; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: inline-block;
+    }
   </style>
 </head>
 <body>
@@ -411,6 +473,86 @@
       </div>
     </div>
   </section>
+
+  <!-- APARTADO OCULTO DEL STAFF -->
+  <section id="viewStaff" class="view-section">
+    <div class="card">
+      <div class="staff-header-bar">
+        <h2 style="margin:0; border:none; padding:0;">Panel de Administración — Staff Sugu Fest</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="loadStaffDashboard()">Actualizar datos</button>
+          <button type="button" class="btn-mini-danger" onclick="exitStaffPanel()">Cerrar sesión Staff</button>
+        </div>
+      </div>
+
+      <div class="staff-kpis">
+        <div class="kpi-card"><div class="kpi-label">Stands Apartados</div><div class="kpi-val" id="kpiOccupied">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Bloqueos Temporales</div><div class="kpi-val" id="kpiHolds">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Abonado</div><div class="kpi-val" id="kpiPaid">$0.00</div></div>
+        <div class="kpi-card"><div class="kpi-label">Saldo por Cobrar</div><div class="kpi-val" id="kpiDebt">$0.00</div></div>
+      </div>
+
+      <div class="status-note" id="staffStatusMsg" style="margin-bottom:12px;"></div>
+
+      <h2>Solicitudes y Pagos Reportados</h2>
+      <div class="table-wrap" style="margin-bottom:20px;">
+        <table class="staff-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Marca / ID</th>
+              <th>Modalidad</th>
+              <th>Total</th>
+              <th>Abonado</th>
+              <th>Restante</th>
+              <th>Método / Ref.</th>
+              <th>Contacto</th>
+              <th>Capture</th>
+            </tr>
+          </thead>
+          <tbody id="staffPaymentsBody"></tbody>
+        </table>
+      </div>
+
+      <h2>Puestos Ocupados y Bloqueos Activos</h2>
+      <div class="table-wrap">
+        <table class="staff-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Zona / Posición</th>
+              <th>Estado</th>
+              <th>Emprendimiento</th>
+              <th>Acción Staff</th>
+            </tr>
+          </thead>
+          <tbody id="staffStandsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <span>Sugu Fest — Sistema de Gestión de Stands</span>
+    <button type="button" class="staff-trigger-btn" onclick="openStaffModal()">Acceso Staff</button>
+  </footer>
+</div>
+
+<!-- MODAL DE CONTRASEÑA STAFF -->
+<div class="modal-backdrop" id="staffPasswordModal" onclick="if(event.target===this) closeStaffModal()">
+  <div class="modal-box">
+    <h3>Acceso Exclusivo Staff</h3>
+    <p class="login-hint">Ingresa la clave de administración de Sugu Fest para ver las solicitudes, captures y estado de puestos.</p>
+    <div class="form-group">
+      <label for="staffPwdInput">Contraseña de Staff</label>
+      <input type="password" id="staffPwdInput" placeholder="••••••••" onkeydown="if(event.key==='Enter') verifyStaffLogin()">
+    </div>
+    <div class="req-alert" id="staffModalError"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" onclick="closeStaffModal()">Cancelar</button>
+      <button type="button" class="btn-primary-action" style="width:auto; padding:9px 16px;" id="staffLoginSubmitBtn" onclick="verifyStaffLogin()">Entrar</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -455,6 +597,7 @@
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
   let captureFileName = "", captureMimeType = "", captureBase64Data = "";
   let loggedInBrandId = "", paymentVerified = false, lastPaymentReport = null;
+  let staffSessionPassword = "";
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
 
   function isFoodStandType(v) { return v === "Basico (Comida)" || v === "Avanzado (comida)"; }
@@ -462,6 +605,197 @@
   function formatMoney(v) { return `$${(Number(v) || 0).toFixed(2)}`; }
   function isTaken(s) { const low = (s || "").toLowerCase(); return low === "ocupado" || low === "apartado"; }
 
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+  }
+
+  // --- FUNCIONES STAFF ---
+  function openStaffModal() {
+    if (staffSessionPassword) {
+      showStaffSection();
+      loadStaffDashboard();
+      return;
+    }
+    document.getElementById("staffPwdInput").value = "";
+    document.getElementById("staffModalError").style.display = "none";
+    document.getElementById("staffPasswordModal").classList.add("open");
+    setTimeout(() => document.getElementById("staffPwdInput").focus(), 50);
+  }
+
+  function closeStaffModal() {
+    document.getElementById("staffPasswordModal").classList.remove("open");
+  }
+
+  function showStaffSection() {
+    document.getElementById("viewLogin").classList.remove("active");
+    document.getElementById("viewPayment").classList.remove("active");
+    document.getElementById("viewMap").classList.remove("active");
+    document.getElementById("viewStaff").classList.add("active");
+  }
+
+  function exitStaffPanel() {
+    staffSessionPassword = "";
+    document.getElementById("viewStaff").classList.remove("active");
+    if (loggedInBrandId) switchView("payment");
+    else document.getElementById("viewLogin").classList.add("active");
+  }
+
+  async function verifyStaffLogin() {
+    const pwd = document.getElementById("staffPwdInput").value.trim();
+    const errEl = document.getElementById("staffModalError");
+    const btn = document.getElementById("staffLoginSubmitBtn");
+    if (!pwd) {
+      errEl.textContent = "Ingresa la contraseña del staff.";
+      errEl.style.display = "block";
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Verificando...";
+    errEl.style.display = "none";
+    try {
+      const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "staff_dashboard", password: pwd })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        errEl.textContent = data.message || "Contraseña incorrecta.";
+        errEl.style.display = "block";
+        return;
+      }
+      staffSessionPassword = pwd;
+      closeStaffModal();
+      showStaffSection();
+      renderStaffDashboardData(data);
+    } catch (e) {
+      errEl.textContent = "No se pudo conectar con Apps Script. Verifica la implementación.";
+      errEl.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Entrar";
+    }
+  }
+
+  async function loadStaffDashboard() {
+    if (!staffSessionPassword) return;
+    const statusEl = document.getElementById("staffStatusMsg");
+    statusEl.textContent = "Actualizando solicitudes y estado de stands...";
+    try {
+      const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "staff_dashboard", password: staffSessionPassword })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        statusEl.textContent = data.message || "Error al cargar datos.";
+        return;
+      }
+      renderStaffDashboardData(data);
+    } catch (e) {
+      statusEl.textContent = "Error de conexión al actualizar.";
+    }
+  }
+
+  function renderStaffDashboardData(data) {
+    const payments = Array.isArray(data.payments) ? data.payments : [];
+    const stands = Array.isArray(data.stands) ? data.stands : [];
+    const holds = data.holds || {};
+
+    let totalPaid = 0, totalDebt = 0;
+    payments.forEach(p => {
+      totalPaid += Number(p.amount || 0);
+      totalDebt += Number(p.remainingAmount || 0);
+    });
+
+    const occupiedList = stands.filter(s => isTaken(s.status));
+    const holdCodes = Object.keys(holds);
+
+    document.getElementById("kpiOccupied").textContent = occupiedList.length;
+    document.getElementById("kpiHolds").textContent = holdCodes.length;
+    document.getElementById("kpiPaid").textContent = formatMoney(totalPaid);
+    document.getElementById("kpiDebt").textContent = formatMoney(totalDebt);
+    document.getElementById("staffStatusMsg").textContent = `Última actualización: ${new Date().toLocaleTimeString()}`;
+
+    const payBody = document.getElementById("staffPaymentsBody");
+    if (!payments.length) {
+      payBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">Aún no hay pagos reportados.</td></tr>`;
+    } else {
+      payBody.innerHTML = payments.map(p => {
+        const capBtn = p.captureUrl && p.captureUrl.startsWith("http")
+          ? `<a class="btn-mini-link" href="${escapeHtml(p.captureUrl)}" target="_blank" rel="noopener">Ver capture</a>`
+          : `<span style="color:var(--muted)">${escapeHtml(p.captureUrl || "—")}</span>`;
+        return `<tr>
+          <td>${escapeHtml(p.date)}</td>
+          <td><strong>${escapeHtml(p.brand)}</strong></td>
+          <td>${escapeHtml(p.standType)}<br><small style="color:var(--muted)">${escapeHtml(p.furniture)}</small></td>
+          <td>${formatMoney(p.totalAmount)}</td>
+          <td style="color:#86efac; font-weight:700;">${formatMoney(p.amount)} (${escapeHtml(p.percentage)})</td>
+          <td style="color:#fca5a5; font-weight:700;">${formatMoney(p.remainingAmount)}</td>
+          <td>${escapeHtml(p.method)}<br><small style="color:var(--muted)">Ref: ${escapeHtml(p.reference)}</small></td>
+          <td>${escapeHtml(p.contact)}</td>
+          <td>${capBtn}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    const standsBody = document.getElementById("staffStandsBody");
+    const rowsHtml = [];
+
+    occupiedList.forEach(s => {
+      rowsHtml.push(`<tr>
+        <td><strong>${escapeHtml(s.id)}</strong></td>
+        <td>${escapeHtml(s.zone)} — ${escapeHtml(s.label)}</td>
+        <td><span class="badge-pill badge-apartado">Apartado</span></td>
+        <td>${escapeHtml(s.brand || "—")}</td>
+        <td><button type="button" class="btn-mini-danger" onclick="staffReleaseStand('${escapeHtml(s.id)}')">Liberar puesto</button></td>
+      </tr>`);
+    });
+
+    holdCodes.forEach(code => {
+      const h = holds[code];
+      const minsLeft = Math.max(1, Math.ceil((Number(h.expiresAt || 0) - Date.now()) / 60000));
+      rowsHtml.push(`<tr>
+        <td><strong>${escapeHtml(code)}</strong></td>
+        <td>Bloqueo temporal</td>
+        <td><span class="badge-pill badge-hold">En proceso (${minsLeft} min)</span></td>
+        <td>${escapeHtml(h.brand || "En proceso")}</td>
+        <td><button type="button" class="btn-mini-danger" onclick="staffClearHold('${escapeHtml(code)}')">Quitar bloqueo</button></td>
+      </tr>`);
+    });
+
+    standsBody.innerHTML = rowsHtml.length
+      ? rowsHtml.join("")
+      : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">Todos los puestos están libres y sin bloqueos activos.</td></tr>`;
+  }
+
+  async function staffReleaseStand(code) {
+    if (!confirm(`¿Seguro que deseas liberar el puesto ${code} y volverlo a poner Libre?`)) return;
+    await fetch(APPS_SCRIPT_WEB_APP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "staff_release_stand", password: staffSessionPassword, code })
+    });
+    if (standsStatus[code]) {
+      standsStatus[code].status = "Libre";
+      standsStatus[code].brand = "";
+      standsStatus[code].logo = "";
+    }
+    loadStaffDashboard();
+  }
+
+  async function staffClearHold(code) {
+    await fetch(APPS_SCRIPT_WEB_APP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "staff_clear_hold", password: staffSessionPassword, code })
+    });
+    delete activeHolds[code];
+    loadStaffDashboard();
+  }
+
+  // --- FUNCIONES EXPOSITORES ---
   function getAllowedZones() {
     const foodOnly = isFoodStandType(document.getElementById("standTypeSelect").value);
     return ZONES.filter(z => foodOnly ? z.id === "COM" : z.id !== "COM");
@@ -516,6 +850,7 @@
     document.getElementById("mainNav").classList.remove("active");
     document.getElementById("viewPayment").classList.remove("active");
     document.getElementById("viewMap").classList.remove("active");
+    document.getElementById("viewStaff").classList.remove("active");
     document.getElementById("viewLogin").classList.add("active");
     document.getElementById("loginIdInput").focus();
   }
@@ -633,6 +968,7 @@
       return;
     }
     document.getElementById("viewLogin").classList.remove("active");
+    document.getElementById("viewStaff").classList.remove("active");
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
