@@ -835,6 +835,8 @@
     const activeBrand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const assignedSeats = getBrandAssignedSeats(activeBrand);
     const isLocked = assignedSeats.length > 0;
+    const rec = getBrandSheetRecord(activeBrand);
+    const isSecondOrLaterPayment = getCompletedInstallmentLevel(rec) >= 1;
     const seatDesc = assignedSeats.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
 
     const lockedBanner = document.getElementById("lockedSeatBanner");
@@ -846,7 +848,7 @@
 
     if (lockedBanner) lockedBanner.classList.toggle("active", isLocked);
     if (lockedSeatText) lockedSeatText.textContent = seatDesc || "—";
-    if (setupFields) setupFields.style.display = isLocked ? "none" : "block";
+    if (setupFields) setupFields.style.display = (isLocked || isSecondOrLaterPayment) ? "none" : "block";
     if (mapLockedNotice) mapLockedNotice.classList.toggle("active", isLocked);
     if (mapLockedSeatLabel) mapLockedSeatLabel.textContent = seatDesc || "—";
     if (interactiveMapControls) interactiveMapControls.style.display = isLocked ? "none" : "block";
@@ -2259,6 +2261,7 @@
 
     const updatedRec = getBrandSheetRecord(brand);
     syncAvailableInstallmentOptions(updatedRec);
+    syncSeatLockState();
     customAmountOverride = remaining > 0 ? remaining : 0;
     document.getElementById("payAmountInput").value = remaining > 0 ? String(remaining) : "0";
 
@@ -2269,8 +2272,11 @@
     updatePaymentSummary();
 
     const seatLocked = isBrandSeatLocked(brand);
-    if (seatLocked) {
-      const seatLabel = getBrandAssignedSeats(brand).map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
+    if (seatLocked || getCompletedInstallmentLevel(updatedRec) >= 2) {
+      const assignedList = getBrandAssignedSeats(brand);
+      const seatLabel = assignedList.length
+        ? assignedList.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ")
+        : (updatedRec && updatedRec.place ? updatedRec.place : chosenStandSummary.place);
       statusEl.textContent = "Pago registrado. Abriendo WhatsApp...";
       triggerCaptureDownloadForWhatsApp();
       const friendlyQuota = getFriendlyInstallmentLabel(installment);
