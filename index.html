@@ -18,7 +18,16 @@
     header h1 { margin: 0 0 6px; font-size: 1.65rem; color: #fff; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
-    .main-nav { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .session-bar {
+      display: none; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 0.88rem; flex-wrap: wrap;
+    }
+    .session-bar.active { display: flex; }
+    .session-badge strong { color: #a5b4fc; }
+
+    .main-nav { display: none; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .main-nav.active { display: flex; }
     .nav-tab {
       padding: 11px 20px; border: 2px solid var(--primary); background: var(--card);
       color: #c7d2fe; border-radius: 10px; font-weight: 700; font-size: 0.95rem; cursor: pointer;
@@ -26,6 +35,9 @@
     .nav-tab.active { background: var(--primary); color: #fff; }
     .view-section { display: none; }
     .view-section.active { display: block; }
+
+    .login-wrap { max-width: 480px; margin: 24px auto; }
+    .login-hint { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
 
     .grid-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; }
     .payment-layout { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 20px; align-items: start; }
@@ -184,24 +196,47 @@
 <div class="container">
   <header>
     <h1>Sugu Fest — Gestión de Stands</h1>
-    <p>Reporta tu pago con referencia y capture para habilitar y asegurar tu puesto.</p>
+    <p>Inicia sesión con el nombre de tu emprendimiento para gestionar tu stand y pago.</p>
   </header>
 
-  <nav class="main-nav">
+  <div class="session-bar" id="sessionBar">
+    <div class="session-badge">Emprendimiento / ID activo: <strong id="activeBrandBadge">—</strong></div>
+    <button type="button" class="btn-link-edit" onclick="logoutBrandSession()">Cambiar ID / Emprendimiento</button>
+  </div>
+
+  <nav class="main-nav" id="mainNav">
     <button class="nav-tab active" id="tabPayBtn" onclick="switchView('payment')">1. Reportar Pago de Alquiler</button>
     <button class="nav-tab" id="tabMapBtn" onclick="switchView('map')">2. Elegir y Apartar Stand</button>
   </nav>
 
-  <section id="viewPayment" class="view-section active">
+  <!-- Pestaña inicial: Iniciar sesión con ID / Nombre de emprendimiento -->
+  <section id="viewLogin" class="view-section active">
+    <div class="login-wrap">
+      <div class="card">
+        <h2>Iniciar Sesión con ID de Emprendimiento</h2>
+        <p class="login-hint">
+          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID para comenzar. Se usará como nombre de tu stand y para identificar tu sesión al reportar el pago y elegir puesto.
+        </p>
+        <div class="form-group">
+          <label for="loginIdInput">ID / Nombre de tu emprendimiento *</label>
+          <input type="text" id="loginIdInput" list="registeredBrandsList" placeholder="Ej. Kuro Store" onkeydown="if(event.key==='Enter') loginWithBrandId()">
+          <datalist id="registeredBrandsList"></datalist>
+        </div>
+        <button type="button" class="btn-submit" onclick="loginWithBrandId()">Entrar y Continuar</button>
+        <div class="status-note" id="loginStatusNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viewPayment" class="view-section">
     <div class="payment-layout">
       <div class="card">
         <h2>1. Reportar Pago de Alquiler de Stand</h2>
         <div class="bank-box" id="bankDetailsBox"></div>
 
         <div class="form-group">
-          <label for="payBrandInput">Nombre de tu Stand / Marca *</label>
-          <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Escribe o selecciona el nombre de tu stand" oninput="updatePaymentSummary()">
-          <datalist id="registeredBrandsList"></datalist>
+          <label for="payBrandInput">Nombre de tu Stand / Marca (ID) *</label>
+          <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Nombre de tu emprendimiento" oninput="syncBrandName(this.value)">
         </div>
 
         <div class="form-group">
@@ -295,7 +330,7 @@
 
       <div class="card">
         <h2>Resumen de Tu Stand y Saldo</h2>
-        <div class="summary-row"><span>Stand / Marca:</span><strong id="sumBrand">Por definir</strong></div>
+        <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
         <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
         <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
         <div class="summary-row"><span>Monto total:</span><strong id="sumTotal">$40.00</strong></div>
@@ -343,8 +378,8 @@
 
         <div class="selected-banner" id="selectedInfo">Toca un cuadro verde en el mapa para comenzar</div>
         <div class="form-group">
-          <label>Nombre de tu Marca / Stand *</label>
-          <input type="text" id="brandName" placeholder="Ej. Kuro Store">
+          <label>Nombre de tu Marca / Stand (ID) *</label>
+          <input type="text" id="brandName" placeholder="Ej. Kuro Store" oninput="syncBrandName(this.value)">
         </div>
         <div class="form-group">
           <label>Rubro / ¿Qué vendes? *</label>
@@ -411,7 +446,7 @@
   let demoMainSlot = null, demoHalfSlot = null;
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
   let captureFileName = "", captureMimeType = "", captureBase64Data = "";
-  let paymentVerified = false, lastPaymentReport = null;
+  let loggedInBrandId = "", paymentVerified = false, lastPaymentReport = null;
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
 
   function isFoodStandType(v) { return v === "Basico (Comida)" || v === "Avanzado (comida)"; }
@@ -424,6 +459,43 @@
     if (!h) return false;
     if (Number(h.expiresAt || 0) <= Date.now()) return false;
     return h.sessionId && h.sessionId !== SESSION_ID;
+  }
+
+  function syncBrandName(val) {
+    const clean = String(val || "").trim();
+    loggedInBrandId = clean;
+    document.getElementById("activeBrandBadge").textContent = clean || "—";
+    if (document.getElementById("payBrandInput").value !== val) document.getElementById("payBrandInput").value = val;
+    if (document.getElementById("brandName").value !== val) document.getElementById("brandName").value = val;
+    chosenStandSummary.brand = clean;
+    updatePaymentSummary();
+  }
+
+  function loginWithBrandId() {
+    const rawId = document.getElementById("loginIdInput").value.trim();
+    const note = document.getElementById("loginStatusNote");
+    if (!rawId) {
+      alert("Escribe el nombre de tu emprendimiento como ID para iniciar sesión.");
+      document.getElementById("loginIdInput").focus();
+      return;
+    }
+    syncBrandName(rawId);
+    document.getElementById("sessionBar").classList.add("active");
+    document.getElementById("mainNav").classList.add("active");
+    document.getElementById("viewLogin").classList.remove("active");
+    note.textContent = "";
+    switchView("payment");
+  }
+
+  function logoutBrandSession() {
+    loggedInBrandId = "";
+    paymentVerified = false;
+    document.getElementById("sessionBar").classList.remove("active");
+    document.getElementById("mainNav").classList.remove("active");
+    document.getElementById("viewPayment").classList.remove("active");
+    document.getElementById("viewMap").classList.remove("active");
+    document.getElementById("viewLogin").classList.add("active");
+    document.getElementById("loginIdInput").focus();
   }
 
   function hasReferenceAndCapture() {
@@ -473,7 +545,7 @@
     const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const paid = parseFloat(document.getElementById("payAmount").value) || 0;
     const remaining = Math.max(0, total - paid);
-    document.getElementById("sumBrand").textContent = brandInput || chosenStandSummary.brand || "Por definir";
+    document.getElementById("sumBrand").textContent = brandInput || loggedInBrandId || chosenStandSummary.brand || "Por definir";
     document.getElementById("sumPlace").textContent = chosenStandSummary.place;
     document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
     document.getElementById("sumTotal").textContent = formatMoney(total);
@@ -532,11 +604,16 @@
   }
 
   async function switchView(viewName) {
+    if (!loggedInBrandId) {
+      logoutBrandSession();
+      return;
+    }
     if (viewName === "map" && !paymentVerified) {
       alert(getMissingRequirementMessage());
       updatePaymentGate();
       return;
     }
+    document.getElementById("viewLogin").classList.remove("active");
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
@@ -666,7 +743,6 @@
       activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: data.expiresAt || (Date.now() + 600000) };
       return true;
     } catch (e) {
-      // Fallback si el navegador bloquea lectura CORS de respuesta: refresca estado
       await refreshRemoteState();
       return !isTaken(standsStatus[code]?.status) && !isHeldByOther(code);
     }
@@ -678,9 +754,7 @@
     if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http")) return;
     try {
       await fetch(APPS_SCRIPT_WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "release_hold", code, sessionId: SESSION_ID })
       });
     } catch (e) {}
@@ -724,17 +798,15 @@
     await refreshRemoteState();
 
     const isHalf = isHalfAndHalfType(document.getElementById("standTypeSelect").value);
-    const brand = document.getElementById("brandName").value.trim() || "En proceso";
+    const brand = document.getElementById("brandName").value.trim() || loggedInBrandId || "En proceso";
 
     if (currentZone.type !== "tent") {
       if (isTaken(standsStatus[currentZone.id].status) || isHeldByOther(currentZone.id)) {
         alert("Ese puesto ya está apartado o en proceso por otro stand.");
         renderMap(); return;
       }
-      if (mainSlot === currentZone.id) {
-        await releaseMyHold(currentZone.id);
-        clearSelection();
-      } else {
+      if (mainSlot === currentZone.id) { await releaseMyHold(currentZone.id); clearSelection(); }
+      else {
         const ok = await sendHoldRequest(currentZone.id, brand);
         if (!ok) { renderMap(); return; }
         mainSlot = currentZone.id; halfSlot = null; selectedSlots = [currentZone.id];
@@ -749,10 +821,8 @@
     }
 
     if (!isHalf) {
-      if (mainSlot === slot) {
-        await releaseMyHold(code);
-        clearSelection();
-      } else {
+      if (mainSlot === slot) { await releaseMyHold(code); clearSelection(); }
+      else {
         if (mainSlot !== null) await releaseMyHold(`${currentZone.id}-${mainSlot}`);
         const ok = await sendHoldRequest(code, brand);
         if (!ok) { clearSelection(); renderMap(); updateSelectionUI(); return; }
@@ -856,7 +926,7 @@
   }
 
   async function submitPaymentReport() {
-    const brand = document.getElementById("payBrandInput").value.trim();
+    const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const amount = parseFloat(document.getElementById("payAmount").value) || 0;
@@ -866,10 +936,11 @@
     const statusEl = document.getElementById("paySaveStatus");
     const { hasRef, hasCap } = hasReferenceAndCapture();
 
-    if (!brand || !amount || !contact) { alert("Completa Nombre de Stand, Monto y Contacto."); return; }
+    if (!brand || !amount || !contact) { alert("Completa Nombre de Stand (ID), Monto y Contacto."); return; }
     if (!hasRef) { paymentVerified = false; updatePaymentGate(); alert("Debes ingresar el número de referencia del pago para poder continuar."); document.getElementById("payReference").focus(); return; }
     if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Debes subir el capture del pago para poder continuar."); document.getElementById("payCaptureFile").focus(); return; }
 
+    syncBrandName(brand);
     lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment: DEFAULT_INSTALLMENT, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
       statusEl.textContent = "Subiendo capture a Drive y registrando pago...";
@@ -888,7 +959,6 @@
 
     paymentVerified = true;
     updatePaymentGate();
-    document.getElementById("brandName").value = brand; document.getElementById("brandContact").value = contact;
     chosenStandSummary = { ...chosenStandSummary, brand, standType: t, furniture: f, pkg: formatPackageLabel(t, f) };
     updatePaymentSummary();
     statusEl.textContent = "Pago y capture verificados. Ahora elige tu puesto en el croquis...";
@@ -909,13 +979,15 @@
       return;
     }
     await refreshRemoteState();
-    const brand = document.getElementById("brandName").value.trim(), cat = document.getElementById("brandCategory").value.trim();
+    const brand = document.getElementById("brandName").value.trim() || loggedInBrandId;
+    const cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
     const statusEl = document.getElementById("saveStatus");
     if (selectedSlots.length === 0 || !brand || !cat || !contact) { alert("Toca un cuadro libre y completa todos tus datos."); return; }
 
+    syncBrandName(brand);
     const mainCode = currentZone.type === "tent" ? `${currentZone.id}-${mainSlot}` : currentZone.id;
     const halfCode = (currentZone.type === "tent" && halfSlot !== null) ? `${currentZone.id}-${halfSlot}` : "";
 
@@ -961,7 +1033,7 @@
       method: document.getElementById("payMethod").value, reference: document.getElementById("payReference").value.trim(),
       contact
     };
-    let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca:* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Concepto:* ${payData.installment} (${payData.percentage})\n- *Monto total:* ${formatMoney(payData.totalImport || total)}\n- *Monto pagado:* ${formatMoney(payData.amount)}\n- *Saldo restante:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
+    let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Concepto:* ${payData.installment} (${payData.percentage})\n- *Monto total:* ${formatMoney(payData.totalImport || total)}\n- *Monto pagado:* ${formatMoney(payData.amount)}\n- *Saldo restante:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
     msg += captureFileName ? `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
 
     statusEl.textContent = "Listo. Abriendo WhatsApp...";
