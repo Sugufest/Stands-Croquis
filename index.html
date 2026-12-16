@@ -803,12 +803,44 @@
     return staffBrandsCache.find(b => String(b.brand || "").trim().toLowerCase() === target) || null;
   }
 
+  function getCompletedInstallmentLevel(rec) {
+    if (!rec) return 0;
+    const p1 = Number(rec.pago1 || 0);
+    const p2 = Number(rec.pago2 || 0);
+    const p3 = Number(rec.pago3 || 0);
+    const p4 = Number(rec.pago4 || 0);
+    const paidSum = Number(rec.paidSum || 0);
+
+    if (p4 > 0) return 4;
+    if (p3 > 0) return 3;
+    if (p2 > 0) return 2;
+    if (p1 > 0 || paidSum > 0) return 1;
+    return 0;
+  }
+
   function suggestNextInstallment(rec) {
-    if (!rec) return "PAGO 1";
-    if (!Number(rec.pago1)) return "PAGO 1";
-    if (!Number(rec.pago2)) return "PAGO 2";
-    if (!Number(rec.pago3)) return "PAGO 3";
+    const level = getCompletedInstallmentLevel(rec);
+    if (level <= 0) return "PAGO 1";
+    if (level === 1) return "PAGO 2";
+    if (level === 2) return "PAGO 3";
     return "PAGO 4";
+  }
+
+  function syncAvailableInstallmentOptions(rec) {
+    const sel = document.getElementById("payInstallment");
+    if (!sel) return;
+    const prevChoice = sel.value;
+    const completedLevel = getCompletedInstallmentLevel(rec);
+    const allInstallments = ["PAGO 1", "PAGO 2", "PAGO 3", "PAGO 4"];
+    const startIdx = Math.min(completedLevel, 3);
+    const available = allInstallments.slice(startIdx);
+
+    sel.innerHTML = available.map(opt => `<option value="${opt}">${opt}</option>`).join("");
+    if (available.includes(prevChoice)) {
+      sel.value = prevChoice;
+    } else {
+      sel.value = available[0];
+    }
   }
 
   function updateBrandStatusBanner() {
@@ -855,6 +887,7 @@
     const total = rec ? Number(rec.totalAmount || calculateTotalAmount()) : calculateTotalAmount();
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
     const remaining = Math.max(0, Number((total - prevPaid).toFixed(2)));
+    syncAvailableInstallmentOptions(rec);
     document.getElementById("payInstallment").value = suggestNextInstallment(rec);
     customAmountOverride = remaining;
     document.getElementById("payAmountInput").value = remaining > 0 ? String(remaining) : "";
@@ -870,6 +903,7 @@
     if (rec.furniture && FURNITURE_PRICES[rec.furniture] !== undefined) {
       document.getElementById("furnitureSelect").value = rec.furniture;
     }
+    syncAvailableInstallmentOptions(rec);
     document.getElementById("payInstallment").value = suggestNextInstallment(rec);
     handleTypeOrFurnitureChange();
 
@@ -1383,6 +1417,8 @@
     if (document.getElementById("payBrandInput").value !== val) document.getElementById("payBrandInput").value = val;
     if (document.getElementById("brandName").value !== val) document.getElementById("brandName").value = val;
     chosenStandSummary.brand = clean;
+    const rec = getBrandSheetRecord(clean);
+    syncAvailableInstallmentOptions(rec);
     syncSeatLockState();
     updatePaymentSummary();
     updateBrandStatusBanner();
@@ -1402,13 +1438,16 @@
     switchView("payment");
     await refreshRemoteState();
     const rec = getBrandSheetRecord(rawId);
+    syncAvailableInstallmentOptions(rec);
     if (rec) applyExistingBrandRecord(rec);
     syncSeatLockState();
+    updatePaymentSummary();
     updateBrandStatusBanner();
   }
 
   function logoutBrandSession() {
     loggedInBrandId = ""; paymentVerified = false; customAmountOverride = null; stopHoldCountdown();
+    syncAvailableInstallmentOptions(null);
     document.getElementById("brandStatusBanner").classList.remove("active");
     document.getElementById("lockedSeatBanner").classList.remove("active");
     document.getElementById("sessionBar").classList.remove("active");
@@ -1681,6 +1720,8 @@
     await Promise.all(tasks);
     if (document.getElementById("viewMap").classList.contains("active")) renderMap();
     refreshBrandSuggestions();
+    const rec = getBrandSheetRecord(loggedInBrandId);
+    syncAvailableInstallmentOptions(rec);
     syncSeatLockState();
     updatePaymentSummary();
     updateBrandStatusBanner();
@@ -1932,6 +1973,9 @@
         }
       } catch (_) {}
     }
+
+    const updatedRec = getBrandSheetRecord(brand);
+    syncAvailableInstallmentOptions(updatedRec);
 
     paymentVerified = true;
     updatePaymentGate();
