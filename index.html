@@ -1302,9 +1302,7 @@
     const debtFormatted = formatMoney(remainingAmount);
     const msg =
       `Hola ${cleanBrand}, te saludamos desde el equipo de Sugu Fest. ` +
-      `Te recordamos que tu stand (${cleanSeat}) mantiene un saldo pendiente de ${debtFormatted}. ` +
-      `Por favor, recuerda realizar tu abono a tiempo y reportarlo en el sistema para mantener tu puesto asegurado. ` +
-      `Si presentas algún inconveniente, avísanos con anticipación para apoyarte.`;
+      `Te recordamos que tu stand (${cleanSeat}) mantiene un saldo pendiente de ${debtFormatted}.`;
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }
 
