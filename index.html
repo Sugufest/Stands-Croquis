@@ -1103,7 +1103,10 @@
             const rec = getBrandSheetRecord(st.brand);
             const note = staffNotesMap[code] || "";
             const pkg = rec ? `${rec.standType || ""}${rec.furniture && rec.furniture !== "No" ? " + " + rec.furniture : ""}` : "";
-            const debtText = rec && Number(rec.remaining || 0) > 0.01 ? ` | Saldo: ${formatMoney(rec.remaining)}` : " | Solvente";
+            const pSum = rec ? Number(rec.paidSum || (Number(rec.pago1 || 0) + Number(rec.pago2 || 0) + Number(rec.pago3 || 0) + Number(rec.pago4 || 0))) : 0;
+            const tot = rec ? Number(rec.totalAmount || 0) : 0;
+            const rem = rec && rec.remaining !== undefined && rec.remaining !== null && rec.remaining !== "" ? Number(rec.remaining) : Math.max(0, tot - pSum);
+            const debtText = rem > 0.01 ? ` | Saldo: ${formatMoney(rem)}` : " | Solvente";
             items.push({ code, pos: POS_NAMES[i], brand: st.brand, pkg, debtText, note });
           }
         }
@@ -1113,7 +1116,10 @@
           const rec = getBrandSheetRecord(st.brand);
           const note = staffNotesMap[z.id] || "";
           const pkg = rec ? `${rec.standType || ""}${rec.furniture && rec.furniture !== "No" ? " + " + rec.furniture : ""}` : "";
-          const debtText = rec && Number(rec.remaining || 0) > 0.01 ? ` | Saldo: ${formatMoney(rec.remaining)}` : " | Solvente";
+          const pSum = rec ? Number(rec.paidSum || (Number(rec.pago1 || 0) + Number(rec.pago2 || 0) + Number(rec.pago3 || 0) + Number(rec.pago4 || 0))) : 0;
+          const tot = rec ? Number(rec.totalAmount || 0) : 0;
+          const rem = rec && rec.remaining !== undefined && rec.remaining !== null && rec.remaining !== "" ? Number(rec.remaining) : Math.max(0, tot - pSum);
+          const debtText = rem > 0.01 ? ` | Saldo: ${formatMoney(rem)}` : " | Solvente";
           items.push({ code: z.id, pos: z.name, brand: st.brand, pkg, debtText, note });
         }
       }
@@ -1372,8 +1378,13 @@
     let totalPaid = 0, totalDebt = 0;
 
     brandsList.forEach(b => {
-      totalPaid += Number(b.paidSum || 0);
-      totalDebt += Number(b.remaining || 0);
+      const pSum = Number(b.paidSum || (Number(b.pago1 || 0) + Number(b.pago2 || 0) + Number(b.pago3 || 0) + Number(b.pago4 || 0)));
+      const tot = Number(b.totalAmount || 0);
+      const rem = (b.remaining !== undefined && b.remaining !== null && b.remaining !== "")
+        ? Number(b.remaining)
+        : Math.max(0, tot - pSum);
+      totalPaid += pSum;
+      totalDebt += rem;
     });
 
     document.getElementById("kpiOccupied").textContent = occupiedList.length;
@@ -1386,7 +1397,12 @@
     const filteredBrands = brandsList.filter(b => {
       const targetBrand = normalizeBrandKey(b.brand);
       const matchedStands = occupiedList.filter(s => normalizeBrandKey(s.brand) === targetBrand);
-      const isSolvente = Number(b.remaining || 0) <= 0.01;
+      const pSum = Number(b.paidSum || (Number(b.pago1 || 0) + Number(b.pago2 || 0) + Number(b.pago3 || 0) + Number(b.pago4 || 0)));
+      const tot = Number(b.totalAmount || 0);
+      const rem = (b.remaining !== undefined && b.remaining !== null && b.remaining !== "")
+        ? Number(b.remaining)
+        : Math.max(0, tot - pSum);
+      const isSolvente = tot > 0 ? rem <= 0.01 : pSum > 0;
       if (statusFilter === "debt" && isSolvente) return false;
       if (statusFilter === "paid" && !isSolvente) return false;
       if (statusFilter === "unassigned" && matchedStands.length > 0) return false;
@@ -1400,21 +1416,27 @@
     brandsBody.innerHTML = filteredBrands.length ? filteredBrands.map(b => {
       const targetBrand = normalizeBrandKey(b.brand);
       const matchedStands = occupiedList.filter(s => normalizeBrandKey(s.brand) === targetBrand);
-      const isSolvente = Number(b.remaining || 0) <= 0.01;
+      const pSum = Number(b.paidSum || (Number(b.pago1 || 0) + Number(b.pago2 || 0) + Number(b.pago3 || 0) + Number(b.pago4 || 0)));
+      const tot = Number(b.totalAmount || 0);
+      const rem = (b.remaining !== undefined && b.remaining !== null && b.remaining !== "")
+        ? Number(b.remaining)
+        : Math.max(0, tot - pSum);
+      const isSolvente = tot > 0 ? rem <= 0.01 : pSum > 0;
       const statusBadge = isSolvente ? `<span class="badge-pill badge-solvente">SOLVENTE</span>` : `<span class="badge-pill badge-deuda">PENDIENTE</span>`;
       const actionBtn = isSolvente
         ? `<span style="color:var(--muted); font-size:0.75rem;">Sin deuda</span>`
-        : `<button type="button" class="btn-mini-success" onclick="staffSettleBrandDebt('${escapeHtml(b.brand)}', ${Number(b.totalAmount || 0)}, ${Number(b.remaining || 0)})">Marcar solvente</button>`;
+        : `<button type="button" class="btn-mini-success" onclick="staffSettleBrandDebt('${escapeHtml(b.brand)}', ${tot}, ${rem})">Marcar solvente</button>`;
       const p34 = Number(b.pago3 || 0) + Number(b.pago4 || 0);
+      const rowLabel = (b.row !== undefined && b.row !== null && String(b.row).trim() !== "") ? `#${b.row}` : "—";
       return `<tr>
-        <td style="color:var(--muted);">#${b.row}</td>
+        <td style="color:var(--muted);">${rowLabel}</td>
         <td><strong>${escapeHtml(b.brand)}</strong></td>
         <td>${escapeHtml(b.standType || "—")}<br><span style="color:var(--muted); font-size:0.76rem;">${escapeHtml(b.furniture || "No")}</span></td>
-        <td>${formatMoney(b.totalAmount)}</td>
+        <td>${formatMoney(tot)}</td>
         <td>${formatMoney(b.pago1)}</td>
         <td>${formatMoney(b.pago2)}</td>
         <td>${formatMoney(p34)}</td>
-        <td style="color:${isSolvente ? '#86efac' : '#fca5a5'}; font-weight:700;">${formatMoney(b.remaining)}</td>
+        <td style="color:${isSolvente ? '#86efac' : '#fca5a5'}; font-weight:700;">${formatMoney(rem)}</td>
         <td>${statusBadge}</td>
         <td>${buildMiniTentPreviewHtml(matchedStands)}</td>
         <td>${actionBtn}</td>
