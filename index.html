@@ -57,11 +57,7 @@
       border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.45;
     }
     .brand-status-banner.active { display: block; }
-    .brand-status-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-    .btn-pay2 {
-      padding: 6px 12px; border-radius: 7px; border: none; background: var(--selected);
-      color: #111827; font-weight: 800; font-size: 0.8rem; cursor: pointer;
-    }
+    .brand-status-banner.has-debt { background: #2c1618; border-color: #ef4444; color: #fecaca; }
 
     .hold-timer-banner {
       display: none; background: #26183b; border: 1px solid var(--held); color: #f3e8ff;
@@ -174,21 +170,24 @@
       padding: 5px 10px; border: 1px solid #60a5fa; background: var(--card-2);
       color: #93c5fd; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
-    .pct-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+
+    .pct-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
     .pct-btn {
-      padding: 8px; border: 1px solid var(--border); background: var(--card-2);
-      color: var(--text); border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.88rem;
+      padding: 10px 6px; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); border-radius: 8px; font-weight: 700; cursor: pointer; text-align: center; font-size: 0.84rem;
     }
-    .pct-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .pct-btn small { display: block; font-weight: 600; color: var(--muted); margin-top: 2px; font-size: 0.76rem; }
+    .pct-btn.active { background: var(--primary); border-color: #818cf8; color: #fff; }
+    .pct-btn.active small { color: #e0e7ff; }
 
     .summary-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--muted); }
     .summary-row strong { color: #fff; text-align: right; }
     .debt-box {
-      margin-top: 12px; padding: 12px; border-radius: 10px; background: #331518;
-      border: 1px solid #7f1d1d; color: #fca5a5; text-align: center;
+      margin-top: 12px; padding: 12px; border-radius: 10px; background: #2c1618;
+      border: 1px solid #7f1d1d; color: #fecaca; text-align: center;
     }
     .debt-box.paid-full { background: #122e24; border-color: #166534; color: #86efac; }
-    .debt-amount { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
+    .debt-amount { font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
     .extra-chairs-note {
       margin-top: 12px; padding: 11px 12px; border-radius: 10px; background: var(--card-2);
       border: 1px solid var(--border); color: var(--muted); font-size: 0.84rem; line-height: 1.45;
@@ -267,23 +266,30 @@
     }
     .kpi-label { font-size: 0.78rem; color: var(--muted); }
     .kpi-val { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 4px; }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table.staff-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 860px; }
-    table.staff-table th, table.staff-table td {
-      padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle;
+
+    .staff-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; }
+    .staff-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
+    .staff-table th {
+      background: var(--card-2); color: #d1d5db; padding: 10px 10px;
+      border-bottom: 1px solid var(--border); font-weight: 700; white-space: nowrap;
     }
-    table.staff-table th { background: var(--card-2); color: #e5e7eb; font-weight: 700; }
+    .staff-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .staff-table tr:last-child td { border-bottom: none; }
+
     .badge-pill {
       display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
     }
     .badge-apartado { background: #3a181c; color: #fca5a5; border: 1px solid #ef4444; }
     .badge-hold { background: #2b173d; color: #e9d5ff; border: 1px solid #a855f7; }
     .badge-libre { background: #122e24; color: #86efac; border: 1px solid #10b981; }
+    .badge-solvente { background: #122e24; color: #86efac; border: 1px solid #10b981; }
+    .badge-deuda { background: #3a181c; color: #fca5a5; border: 1px solid #ef4444; }
+
     .btn-mini-danger {
       padding: 5px 9px; border-radius: 6px; border: 1px solid #ef4444; background: #331518;
       color: #fca5a5; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
-    .btn-mini-ok {
+    .btn-mini-success {
       padding: 5px 9px; border-radius: 6px; border: 1px solid #10b981; background: #122e24;
       color: #86efac; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
@@ -291,6 +297,23 @@
       width: 100%; padding: 6px 8px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.78rem;
     }
+
+    .mini-tent-card { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+    .mini-tent-grid {
+      display: grid; grid-template-columns: repeat(3, 18px); grid-template-rows: repeat(3, 16px); gap: 2px;
+      padding: 3px; border-radius: 6px; border: 1.5px solid #3b82f6; background: #141a23;
+    }
+    .mini-slot {
+      border-radius: 3px; font-size: 0.45rem; font-weight: 700; display: flex;
+      align-items: center; justify-content: center; color: #fff;
+    }
+    .mini-slot.free { background: #10b981; }
+    .mini-slot.occupied { background: #ef4444; }
+    .mini-slot.held { background: #a855f7; }
+    .mini-slot.target { background: #f59e0b; color: #111827; outline: 1px solid #fde68a; }
+    .mini-slot.disabled { background: #2a2f37; color: #6b7280; }
+    .mini-slot.center { background: transparent; color: #60a5fa; font-size: 0.42rem; }
+    .mini-tent-caption { font-size: 0.72rem; font-weight: 700; color: #fde68a; }
 
     .staff-map-toolbar {
       display: flex; justify-content: space-between; align-items: center;
@@ -312,15 +335,6 @@
       .staff-roster-item { grid-template-columns: 1fr; }
     }
     .staff-roster-item:last-child { border-bottom: none; }
-    .tent-box.micro-staff { max-width: 112px; padding: 5px; margin: 0; border-width: 2px; border-radius: 7px; }
-    .tent-box.micro-staff .tent-grid { gap: 3px; }
-    .tent-box.micro-staff .tent-center { font-size: 0.45rem; }
-    .tent-box.micro-staff .booth-btn { font-size: 0.36rem; border-radius: 3px; padding: 1px; cursor: default; }
-    .tent-box.micro-staff .booth-btn.staff-highlight { background: var(--selected); color: #111827; outline: 2px solid #fde68a; }
-    .single-micro-badge {
-      display: inline-block; padding: 5px 8px; border-radius: 7px; font-size: 0.72rem; font-weight: 700;
-      background: #2b210b; border: 1px solid var(--selected); color: #fde68a;
-    }
   </style>
 </head>
 <body>
@@ -336,7 +350,7 @@
   </div>
 
   <nav class="main-nav" id="mainNav">
-    <button class="nav-tab active" id="tabPayBtn" onclick="switchView('payment')">1. Reportar Pago de Alquiler</button>
+    <button class="nav-tab active" id="tabPayBtn" onclick="switchView('payment')">1. Reportar Pago / Abono</button>
     <button class="nav-tab" id="tabMapBtn" onclick="switchView('map')">2. Elegir y Apartar Stand</button>
   </nav>
 
@@ -345,7 +359,7 @@
       <div class="card">
         <h2>Iniciar Sesión con ID de Emprendimiento</h2>
         <p class="login-hint">
-          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID para comenzar. Si ya estás registrado en <strong>sugufest stands</strong>, verás tu importe, lo abonado en PAGO 1–4 y podrás reportar tu siguiente cuota.
+          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID. Puedes elegir y apartar tu puesto desde el <strong>25% o 50% de abono</strong>, y volver después para reportar tus cuotas restantes (Pago 2, 3 o 4).
         </p>
         <div class="form-group">
           <label for="loginIdInput">ID / Nombre de tu emprendimiento *</label>
@@ -360,31 +374,18 @@
 
   <section id="viewPayment" class="view-section">
     <div class="brand-status-banner" id="brandStatusBanner">
-      <div class="brand-status-top">
-        <div><strong>Estado en sugufest stands:</strong> <span id="brandStatusHeadline">—</span></div>
-        <button type="button" class="btn-pay2" id="startPay2Btn" onclick="prepareNextInstallment()">Reportar Siguiente Pago</button>
-      </div>
+      <div><strong>Estado en sugufest stands:</strong> <span id="brandStatusHeadline">—</span></div>
       <div id="brandStatusDetails"></div>
     </div>
 
     <div class="payment-layout">
       <div class="card">
-        <h2 id="paymentFormTitle">1. Reportar Pago de Alquiler de Stand</h2>
+        <h2 id="paymentFormTitle">1. Reportar Pago o Cuota Adicional</h2>
         <div class="bank-box" id="bankDetailsBox"></div>
 
         <div class="form-group">
           <label for="payBrandInput">Nombre de tu Stand / Marca (ID) *</label>
           <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Nombre de tu emprendimiento" oninput="syncBrandName(this.value)">
-        </div>
-
-        <div class="form-group">
-          <label for="installmentSelect">Columna de Pago en sugufest stands</label>
-          <select id="installmentSelect" onchange="updatePaymentSummary()">
-            <option value="PAGO 1">PAGO 1</option>
-            <option value="PAGO 2">PAGO 2</option>
-            <option value="PAGO 3">PAGO 3</option>
-            <option value="PAGO 4">PAGO 4</option>
-          </select>
         </div>
 
         <div class="form-group">
@@ -424,23 +425,23 @@
         </div>
 
         <div class="form-group">
-          <label for="payTotalImport">Importe total del stand (en $) *</label>
-          <input type="number" id="payTotalImport" step="0.01" min="0" value="40" oninput="recalcFromPercentage()">
+          <label for="payInstallment">Cuota que estás pagando (Columna en Sheets) *</label>
+          <select id="payInstallment" onchange="updatePaymentSummary()">
+            <option value="PAGO 1">PAGO 1 (Primer abono o pago inicial)</option>
+            <option value="PAGO 2">PAGO 2 (Segunda cuota)</option>
+            <option value="PAGO 3">PAGO 3 (Tercera cuota)</option>
+            <option value="PAGO 4">PAGO 4 (Cuarta cuota / Saldo final)</option>
+          </select>
         </div>
 
         <div class="form-group">
-          <label>Porcentaje que estás pagando *</label>
-          <div class="pct-row">
-            <button type="button" class="pct-btn" data-pct="25" onclick="selectPercentage(25)">25%</button>
-            <button type="button" class="pct-btn active" data-pct="50" onclick="selectPercentage(50)">50%</button>
-            <button type="button" class="pct-btn" data-pct="80" onclick="selectPercentage(80)">80%</button>
-            <button type="button" class="pct-btn" data-pct="100" onclick="selectPercentage(100)">100%</button>
+          <label>Porcentaje del pago que estás reportando *</label>
+          <div class="pct-grid" id="pctButtons">
+            <button type="button" class="pct-btn" data-pct="25" onclick="selectPercentage(25)">25%<small id="pctAmt25">$10.00</small></button>
+            <button type="button" class="pct-btn active" data-pct="50" onclick="selectPercentage(50)">50%<small id="pctAmt50">$20.00</small></button>
+            <button type="button" class="pct-btn" data-pct="75" onclick="selectPercentage(75)">75%<small id="pctAmt75">$30.00</small></button>
+            <button type="button" class="pct-btn" data-pct="100" onclick="selectPercentage(100)">100%<small id="pctAmt100">$40.00</small></button>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="payAmount">Monto que vas a pagar ahora (en $) *</label>
-          <input type="number" id="payAmount" step="0.01" min="0" placeholder="Ej. 20" oninput="updatePaymentSummary()">
         </div>
 
         <div class="form-group">
@@ -453,16 +454,16 @@
         </div>
 
         <div class="form-group">
-          <label for="payReference">Número de referencia *</label>
+          <label for="payReference">Número de referencia (obligatorio) *</label>
           <input type="text" id="payReference" placeholder="Ej. 00849201" oninput="updatePaymentGate()">
         </div>
 
         <div class="form-group">
-          <label for="payCaptureFile">Capture del pago (obligatorio) *</label>
+          <label for="payCaptureFile">Comprobante / capture del pago (obligatorio) *</label>
           <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
           <div class="logo-preview-row">
-            <img id="capturePreviewImg" alt="Vista previa del capture">
-            <span id="captureStatusText">Debes adjuntar el capture del pago para poder continuar.</span>
+            <img id="capturePreviewImg" alt="Vista previa del comprobante">
+            <span id="captureStatusText">Adjunta el capture y la referencia para habilitar tu selección de puesto (desde 25% o 50%).</span>
           </div>
         </div>
 
@@ -471,21 +472,21 @@
           <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
         </div>
 
-        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Guardar en sugufest stands y Continuar</button>
+        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Registrar Pago y Continuar</button>
         <div class="req-alert" id="payGateAlert"></div>
         <div class="status-note" id="paySaveStatus"></div>
       </div>
 
       <div class="card">
-        <h2>Resumen de Tu Stand y Saldo</h2>
+        <h2>Resumen de Cuenta y Saldo</h2>
         <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
-        <div class="summary-row"><span>Cuota destino:</span><strong id="sumInstallment">PAGO 1</strong></div>
         <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
         <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
-        <div class="summary-row"><span>Importe total:</span><strong id="sumTotal">$40.00</strong></div>
-        <div class="summary-row"><span>Abono actual:</span><strong id="sumPaid">$20.00</strong></div>
+        <div class="summary-row"><span>Importe total del stand:</span><strong id="sumTotal">$40.00</strong></div>
+        <div class="summary-row"><span>Abonado previamente en Sheets:</span><strong id="sumPrevPaid">$0.00</strong></div>
+        <div class="summary-row"><span>Este reporte (<span id="sumInstallmentLabel">PAGO 1</span> - <span id="sumPctLabel">50%</span>):</span><strong id="sumPaid">$20.00</strong></div>
         <div class="debt-box" id="debtBox">
-          <div>Quedarías debiendo:</div>
+          <div>Saldo pendiente tras este pago:</div>
           <div class="debt-amount" id="sumRemaining">$20.00</div>
         </div>
         <div class="extra-chairs-note">
@@ -525,7 +526,7 @@
           </div>
           <div class="map-summary-line"><span>Modalidad elegida:</span><strong id="mapSumType">Basico (1 cuadro - $40)</strong></div>
           <div class="map-summary-line"><span>Mobiliario:</span><strong id="mapSumFurniture">No ($0)</strong></div>
-          <div class="map-summary-line"><span>Importe total:</span><strong id="mapSumTotal">$40.00</strong></div>
+          <div class="map-summary-line"><span>Importe total del stand:</span><strong id="mapSumTotal">$40.00</strong></div>
           <div class="map-summary-hint" id="modeHint">Basico (1 cuadro): toca el cuadro libre que deseas ocupar.</div>
         </div>
 
@@ -562,7 +563,7 @@
       <div class="staff-header-bar">
         <h2 style="margin:0; border:none; padding:0;">Panel de Administración — Staff Sugu Fest</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-export" onclick="exportAssemblySheet()">Exportar Lista de Montaje</button>
+          <button type="button" class="btn-export" onclick="exportTentsListAsImage()">Exportar Lista de Toldos (Imagen)</button>
           <button type="button" class="btn-secondary" onclick="loadStaffDashboard()">Actualizar datos</button>
           <button type="button" class="btn-mini-danger" onclick="exitStaffPanel()">Cerrar sesión Staff</button>
         </div>
@@ -576,19 +577,20 @@
       </div>
 
       <div class="staff-filters-bar">
-        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, nota o tipo de stand..." oninput="applyStaffFilters()">
-        <select id="staffDebtFilter" onchange="applyStaffFilters()">
+        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, tipo de stand o nota..." oninput="applyStaffFilters()">
+        <select id="staffStatusFilter" onchange="applyStaffFilters()">
           <option value="all">Todos los stands</option>
-          <option value="debt">Solo PENDIENTE / con deuda</option>
-          <option value="solvent">Solo PAGADO / solventes</option>
+          <option value="debt">Con saldo pendiente</option>
+          <option value="paid">Solventes ($0 deuda)</option>
+          <option value="unassigned">Sin puesto en mapa</option>
         </select>
         <button type="button" class="btn-secondary" onclick="clearStaffFilters()">Limpiar filtros</button>
       </div>
 
-      <div class="status-note" id="staffStatusMsg" style="margin-bottom:12px;"></div>
+      <div class="status-note" id="staffStatusMsg" style="margin-bottom:14px;"></div>
 
       <h2>Control de Pagos en sugufest stands</h2>
-      <div class="table-wrap" style="margin-bottom:20px;">
+      <div class="staff-table-wrap">
         <table class="staff-table">
           <thead>
             <tr>
@@ -605,7 +607,7 @@
               <th>Acción Saldo</th>
             </tr>
           </thead>
-          <tbody id="staffPaymentsBody"></tbody>
+          <tbody id="staffBrandsTableBody"></tbody>
         </table>
       </div>
 
@@ -648,7 +650,6 @@
   const WHATSAPP_NUMBER = "584248616133";
   const SESSION_ID = "sess_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
   const STAFF_NOTES_STORAGE_KEY = "sugufest_staff_notes_v1";
-  const STAFF_SETTLED_STORAGE_KEY = "sugufest_staff_settled_v1";
 
   const PAYMENT_INFO = {
     pagoMovil: "Banco: XXXXX | Teléfono: XXXXXXXXX | C.I./RIF: V-XXXXXXXX",
@@ -677,6 +678,7 @@
   ];
   const DISABLED_SLOTS = new Set([7]);
   const POS_NAMES = { 1: "Sup. Izq.", 2: "Sup. Centro", 3: "Sup. Der.", 4: "Izq. Medio", 5: "Der. Medio", 6: "Inf. Izq.", 7: "Inf. Centro", 8: "Inf. Der." };
+  const SHORT_POS_NAMES = { 1: "Sup.", 2: "Sup.", 3: "Sup.", 4: "Izq.", 5: "Der.", 6: "Inf.", 7: "—", 8: "Inf." };
   const ADJACENT_SLOTS = { 1: [2, 4], 2: [1, 3], 3: [2, 5], 4: [1, 6], 5: [3, 8], 6: [4, 8], 8: [5, 6] };
 
   let standsStatus = {}, activeHolds = {}, currentZone = ZONES[1];
@@ -698,7 +700,6 @@
   }
 
   let staffNotesMap = loadLocalJson(STAFF_NOTES_STORAGE_KEY, {});
-  let staffSettledBrands = new Set(loadLocalJson(STAFF_SETTLED_STORAGE_KEY, []));
 
   function isFoodStandType(v) { return v === "Basico (Comida)" || v === "Avanzado (comida)"; }
   function isHalfAndHalfType(v) { return v === "Avanzado" || v === "Avanzado (comida)"; }
@@ -756,6 +757,14 @@
     return staffBrandsCache.find(b => String(b.brand || "").trim().toLowerCase() === target) || null;
   }
 
+  function suggestNextInstallment(rec) {
+    if (!rec) return "PAGO 1";
+    if (!Number(rec.pago1)) return "PAGO 1";
+    if (!Number(rec.pago2)) return "PAGO 2";
+    if (!Number(rec.pago3)) return "PAGO 3";
+    return "PAGO 4";
+  }
+
   function updateBrandStatusBanner() {
     const banner = document.getElementById("brandStatusBanner");
     if (!banner || !loggedInBrandId) {
@@ -765,7 +774,6 @@
     const target = loggedInBrandId.trim().toLowerCase();
     const rec = getBrandSheetRecord(loggedInBrandId);
     const matchedStands = Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
-    const isSettled = staffSettledBrands.has(target);
 
     if (!rec && !matchedStands.length) {
       banner.classList.remove("active");
@@ -776,45 +784,39 @@
       ? matchedStands.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ")
       : "Pendiente por elegir en el mapa";
 
-    const totalVal = rec ? Number(rec.totalAmount || 0) : calculateTotalAmount();
+    const totalAmt = rec ? Number(rec.totalAmount || 0) : calculateTotalAmount();
     const paidSum = rec ? Number(rec.paidSum || 0) : 0;
-    const debtVal = isSettled ? 0 : (rec ? Math.max(0, Number(rec.remainingAmount ?? (totalVal - paidSum))) : Math.max(0, totalVal - paidSum));
-    const nextInst = rec?.nextInstallment || "PAGO 2";
+    const remaining = rec ? Number(rec.remaining || Math.max(0, totalAmt - paidSum)) : totalAmt;
+    const isSolvente = paidSum > 0 && remaining <= 0.01;
 
     banner.classList.add("active");
-    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText} · Estado: ${rec?.paymentStatus || (debtVal <= 0 ? "PAGADO" : "PENDIENTE")}`;
+    banner.classList.toggle("has-debt", !isSolvente);
+    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText}`;
     document.getElementById("brandStatusDetails").innerHTML =
-      `Importe total: <strong>${formatMoney(totalVal)}</strong> · Abonado (P1–P4): <strong>${formatMoney(paidSum)}</strong> · Saldo adeudado: <strong>${formatMoney(debtVal)}</strong>`;
-
-    const pay2Btn = document.getElementById("startPay2Btn");
-    pay2Btn.style.display = debtVal > 0 ? "inline-block" : "none";
-    pay2Btn.textContent = `Reportar ${nextInst}`;
-    pay2Btn.dataset.debt = String(debtVal);
-    pay2Btn.dataset.total = String(totalVal);
-    pay2Btn.dataset.place = placeText;
-    pay2Btn.dataset.nextInst = nextInst;
-    if (rec?.standType && TYPE_PRICES[rec.standType] !== undefined) {
-      document.getElementById("standTypeSelect").value = rec.standType;
-    }
-    if (rec?.furniture && FURNITURE_PRICES[rec.furniture] !== undefined) {
-      document.getElementById("furnitureSelect").value = rec.furniture;
-    }
+      `Importe Total: <strong>${formatMoney(totalAmt)}</strong> · ` +
+      `Abonado acumulado: <strong>${formatMoney(paidSum)}</strong> · ` +
+      `Saldo pendiente: <strong>${formatMoney(remaining)}</strong> ` +
+      `(${isSolvente ? "Solvente" : "Puedes elegir puesto desde el 25% y abonar cuotas restantes cuando quieras"})`;
   }
 
-  function prepareNextInstallment() {
-    const btn = document.getElementById("startPay2Btn");
-    const debt = parseFloat(btn.dataset.debt || "0") || 0;
-    const total = parseFloat(btn.dataset.total || "0") || 0;
-    const place = btn.dataset.place || "Puesto ya asignado";
-    const nextInst = btn.dataset.nextInst || "PAGO 2";
+  function applyExistingBrandRecord(rec) {
+    if (!rec) return;
+    if (rec.standType && TYPE_PRICES[rec.standType] !== undefined) {
+      document.getElementById("standTypeSelect").value = rec.standType;
+    }
+    if (rec.furniture && FURNITURE_PRICES[rec.furniture] !== undefined) {
+      document.getElementById("furnitureSelect").value = rec.furniture;
+    }
+    document.getElementById("payInstallment").value = suggestNextInstallment(rec);
+    handleTypeOrFurnitureChange();
 
-    document.getElementById("installmentSelect").value = nextInst;
-    document.getElementById("paymentFormTitle").textContent = `1. Reportar ${nextInst}`;
-    if (total > 0) document.getElementById("payTotalImport").value = total.toFixed(2).replace(/\.00$/, "");
-    if (debt > 0) document.getElementById("payAmount").value = debt.toFixed(2).replace(/\.00$/, "");
-    chosenStandSummary.place = place;
+    const target = String(rec.brand || "").trim().toLowerCase();
+    const matchedStands = Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
+    if (matchedStands.length) {
+      chosenStandSummary.place = matchedStands.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
+    }
     updatePaymentSummary();
-    document.getElementById("payReference").focus();
+    updateBrandStatusBanner();
   }
 
   function openStaffModal() {
@@ -880,40 +882,6 @@
     }
   }
 
-  function getEffectiveRemaining(brandRow) {
-    const bKey = String(brandRow.brand || "").trim().toLowerCase();
-    if (staffSettledBrands.has(bKey)) return 0;
-    return Math.max(0, Number(brandRow.remainingAmount || 0));
-  }
-
-  async function setBrandSolventRemote(brandName, isSolvent) {
-    const bKey = String(brandName || "").trim().toLowerCase();
-    if (!bKey) return;
-    if (isSolvent) staffSettledBrands.add(bKey);
-    else staffSettledBrands.delete(bKey);
-    saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
-    renderStaffDashboardData({ brands: staffBrandsCache, stands: staffStandsCache, holds: staffHoldsCache });
-    updateBrandStatusBanner();
-
-    if (staffSessionPassword && APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      try {
-        const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
-          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "staff_set_solvent", password: staffSessionPassword, brand: brandName, solvent: isSolvent })
-        });
-        const data = await res.json();
-        if (data && data.ok && data.staffMeta && data.staffMeta.solvent) {
-          staffSettledBrands = new Set(Object.entries(data.staffMeta.solvent).filter(([, v]) => Boolean(v)).map(([k]) => k));
-          saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
-          renderStaffDashboardData({ brands: staffBrandsCache, stands: staffStandsCache, holds: staffHoldsCache });
-        }
-      } catch (_) {}
-    }
-  }
-
-  function markBrandSolvent(brandName) { setBrandSolventRemote(brandName, true); }
-  function reopenBrandDebt(brandName) { setBrandSolventRemote(brandName, false); }
-
   async function saveStaffNote(code, noteText) {
     const clean = String(noteText || "").trim();
     if (clean) staffNotesMap[code] = clean;
@@ -940,7 +908,7 @@
 
   function clearStaffFilters() {
     document.getElementById("staffSearchInput").value = "";
-    document.getElementById("staffDebtFilter").value = "all";
+    document.getElementById("staffStatusFilter").value = "all";
     applyStaffFilters();
   }
 
@@ -948,46 +916,137 @@
     renderStaffDashboardData({ brands: staffBrandsCache, stands: staffStandsCache, holds: staffHoldsCache });
   }
 
-  function exportAssemblySheet() {
-    const lines = ["SUGU FEST — LISTA DE MONTAJE Y ACREDITACIÓN", "==============================================", ""];
+  function getStandRecordByCode(code) {
+    return staffStandsCache.find(s => s.id === code) || standsStatus[code] || { id: code, zone: code, label: code, status: "Libre", brand: "", logo: "" };
+  }
+
+  function exportTentsListAsImage() {
+    const sections = [];
     ZONES.forEach(z => {
-      const zoneItems = [];
+      const items = [];
       if (z.type === "tent") {
         for (let i = 1; i <= 8; i++) {
           if (DISABLED_SLOTS.has(i)) continue;
           const code = `${z.id}-${i}`;
           const st = getStandRecordByCode(code);
           if (isTaken(st.status) && st.brand) {
-            zoneItems.push({ code, pos: POS_NAMES[i], brand: st.brand });
+            const rec = getBrandSheetRecord(st.brand);
+            const note = staffNotesMap[code] || "";
+            const pkg = rec ? `${rec.standType || ""}${rec.furniture && rec.furniture !== "No" ? " + " + rec.furniture : ""}` : "";
+            const debtText = rec && Number(rec.remaining || 0) > 0.01 ? ` | Saldo: ${formatMoney(rec.remaining)}` : " | Solvente";
+            items.push({ code, pos: POS_NAMES[i], brand: st.brand, pkg, debtText, note });
           }
         }
       } else {
         const st = getStandRecordByCode(z.id);
         if (isTaken(st.status) && st.brand) {
-          zoneItems.push({ code: z.id, pos: z.name, brand: st.brand });
+          const rec = getBrandSheetRecord(st.brand);
+          const note = staffNotesMap[z.id] || "";
+          const pkg = rec ? `${rec.standType || ""}${rec.furniture && rec.furniture !== "No" ? " + " + rec.furniture : ""}` : "";
+          const debtText = rec && Number(rec.remaining || 0) > 0.01 ? ` | Saldo: ${formatMoney(rec.remaining)}` : " | Solvente";
+          items.push({ code: z.id, pos: z.name, brand: st.brand, pkg, debtText, note });
         }
       }
-
-      if (zoneItems.length) {
-        lines.push(`[${z.name.toUpperCase()}]`);
-        zoneItems.forEach(item => {
-          const rec = getBrandSheetRecord(item.brand);
-          const rem = rec ? getEffectiveRemaining(rec) : 0;
-          const note = staffNotesMap[item.code] || "Sin nota";
-          const pkg = rec ? `${rec.standType} / ${rec.furniture}` : "—";
-          lines.push(`- ${item.code} (${item.pos}): ${item.brand} | ${pkg} | Saldo: ${formatMoney(rem)} | Nota: ${note}`);
-        });
-        lines.push("");
-      }
+      sections.push({ zoneName: z.name, items });
     });
 
-    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "SuguFest_Lista_Montaje.txt";
-    a.click();
-    URL.revokeObjectURL(url);
+    const lineHeight = 22;
+    const sectionHeaderHeight = 32;
+    const sectionGap = 14;
+    let totalHeight = 96;
+
+    sections.forEach(sec => {
+      totalHeight += sectionHeaderHeight;
+      if (sec.items.length === 0) {
+        totalHeight += lineHeight;
+      } else {
+        sec.items.forEach(it => {
+          totalHeight += lineHeight + (it.note ? 18 : 0);
+        });
+      }
+      totalHeight += sectionGap;
+    });
+
+    const width = 940;
+    const height = Math.max(420, totalHeight + 24);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#121417";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 24px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("SUGU FEST — LISTA DE TOLDOS Y PUESTOS OCUPADOS", 32, 42);
+
+    ctx.fillStyle = "#9ca3af";
+    ctx.font = "14px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`Generado: ${new Date().toLocaleString()}`, 32, 68);
+
+    let y = 96;
+    sections.forEach(sec => {
+      ctx.fillStyle = "#1b1f24";
+      ctx.fillRect(32, y - 20, width - 64, 28);
+      ctx.fillStyle = "#93c5fd";
+      ctx.font = "bold 16px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(`${sec.zoneName} (${sec.items.length} ocupado${sec.items.length === 1 ? "" : "s"})`, 44, y);
+      y += sectionHeaderHeight;
+
+      if (sec.items.length === 0) {
+        ctx.fillStyle = "#6b7280";
+        ctx.font = "italic 14px 'Segoe UI', system-ui, sans-serif";
+        ctx.fillText("Sin puestos ocupados en este toldo/zona.", 56, y);
+        y += lineHeight;
+      } else {
+        sec.items.forEach(it => {
+          ctx.fillStyle = "#f3f4f6";
+          ctx.font = "bold 15px 'Segoe UI', system-ui, sans-serif";
+          const mainLine = `• ${it.pos} (${it.code}): ${it.brand}${it.pkg ? " — " + it.pkg : ""}${it.debtText}`;
+          ctx.fillText(mainLine, 56, y);
+          y += lineHeight;
+          if (it.note) {
+            ctx.fillStyle = "#fde68a";
+            ctx.font = "13px 'Segoe UI', system-ui, sans-serif";
+            ctx.fillText(`   Nota staff: ${it.note}`, 68, y);
+            y += 18;
+          }
+        });
+      }
+      y += sectionGap;
+    });
+
+    const link = document.createElement("a");
+    link.download = "SuguFest_Lista_Toldos.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
+  function buildMiniTentPreviewHtml(matchedStands) {
+    if (!matchedStands || !matchedStands.length) {
+      return `<span style="color:var(--muted); font-size:0.76rem;">Sin puesto aún</span>`;
+    }
+    const primaryCode = matchedStands[0].id;
+    const allCodesLabel = matchedStands.map(s => s.id).join(", ");
+    const parts = primaryCode.split("-");
+
+    if (parts.length === 2 && !primaryCode.startsWith("Z-")) {
+      const zonePrefix = parts[0];
+      const cells = [1, 2, 3, 4, "CENTER", 5, 6, 7, 8].map(item => {
+        if (item === "CENTER") return `<div class="mini-slot center">Toldo</div>`;
+        if (DISABLED_SLOTS.has(item)) return `<div class="mini-slot disabled">—</div>`;
+        const code = `${zonePrefix}-${item}`;
+        const st = getStandRecordByCode(code);
+        const isTarget = matchedStands.some(m => m.id === code);
+        const taken = isTaken(st.status);
+        const cls = isTarget ? "target" : taken ? "occupied" : "free";
+        return `<div class="mini-slot ${cls}">${SHORT_POS_NAMES[item]}</div>`;
+      }).join("");
+      return `<div class="mini-tent-card"><div class="mini-tent-grid">${cells}</div><div class="mini-tent-caption">${escapeHtml(allCodesLabel)}</div></div>`;
+    }
+
+    return `<div class="mini-tent-card"><span class="badge-pill badge-apartado">${escapeHtml(allCodesLabel)}</span></div>`;
   }
 
   function renderStaffZoneTabs() {
@@ -1002,55 +1061,6 @@
       b.onclick = () => { staffCurrentZone = z; renderStaffZoneTabs(); renderStaffFullZoneMap(); };
       el.appendChild(b);
     });
-  }
-
-  function findBrandAssignments(brandName, standsList, holdsList) {
-    const target = String(brandName || "").trim().toLowerCase();
-    if (!target) return [];
-    const found = [];
-    standsList.forEach(s => {
-      if (isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target) {
-        found.push({ code: s.id, status: "Apartado", brand: s.brand });
-      }
-    });
-    Object.entries(holdsList || {}).forEach(([code, h]) => {
-      if (String(h.brand || "").trim().toLowerCase() === target && !found.some(f => f.code === code)) {
-        found.push({ code, status: "En proceso", brand: h.brand });
-      }
-    });
-    return found;
-  }
-
-  function buildRowMicroTentHtml(assignedCodes) {
-    const parsedTentSlots = new Set();
-    let singleLabel = "";
-    assignedCodes.forEach(code => {
-      const parts = String(code).split("-");
-      if (parts.length === 2 && !code.startsWith("Z-")) {
-        const sl = Number(parts[1]);
-        if (sl >= 1 && sl <= 8) parsedTentSlots.add(sl);
-      } else {
-        singleLabel = code;
-      }
-    });
-    if (parsedTentSlots.size > 0) {
-      let cells = "";
-      [1, 2, 3, 4, "CENTER", 5, 6, 7, 8].forEach(item => {
-        if (item === "CENTER") cells += `<div class="tent-center">Toldo</div>`;
-        else if (DISABLED_SLOTS.has(item)) cells += `<button type="button" class="booth-btn disabled-slot" disabled>—</button>`;
-        else {
-          const hit = parsedTentSlots.has(item);
-          cells += `<button type="button" class="booth-btn ${hit ? "staff-highlight" : "free"}" disabled>${POS_NAMES[item].split(" ")[0]}</button>`;
-        }
-      });
-      return `<div class="tent-box micro-staff"><div class="tent-grid">${cells}</div></div><div style="font-size:0.72rem; color:#fde68a; margin-top:3px; font-weight:700;">${escapeHtml(assignedCodes.join(", "))}</div>`;
-    }
-    if (singleLabel) return `<span class="single-micro-badge">${escapeHtml(singleLabel)}</span>`;
-    return `<span style="color:var(--muted); font-size:0.75rem;">Sin puesto aún</span>`;
-  }
-
-  function getStandRecordByCode(code) {
-    return staffStandsCache.find(s => s.id === code) || { id: code, zone: code, label: code, status: "Libre", brand: "", logo: "" };
   }
 
   function buildRosterSlotHtml(code, posLabel, taken, hold, st) {
@@ -1101,12 +1111,20 @@
     </div>`;
   }
 
+  function matchesStaffSearch(code, posLabel, st, hold, query) {
+    if (!query) return true;
+    const note = (staffNotesMap[code] || "").toLowerCase();
+    const brand = (st.brand || hold?.brand || "").toLowerCase();
+    return `${code} ${posLabel} ${brand} ${note}`.toLowerCase().includes(query);
+  }
+
   function renderStaffFullZoneMap() {
     const canvas = document.getElementById("staffZoneMapCanvas");
     const roster = document.getElementById("staffZoneRoster");
     if (!canvas || !roster) return;
     canvas.innerHTML = "";
     const rosterChunks = [];
+    const searchQ = (document.getElementById("staffSearchInput")?.value || "").trim().toLowerCase();
 
     if (staffCurrentZone.type === "tent") {
       const box = document.createElement("div"); box.className = "tent-box";
@@ -1132,7 +1150,9 @@
           } else {
             btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">Libre</small>`;
           }
-          rosterChunks.push(buildRosterSlotHtml(code, POS_NAMES[item], taken, hold, st));
+          if (matchesStaffSearch(code, POS_NAMES[item], st, hold, searchQ)) {
+            rosterChunks.push(buildRosterSlotHtml(code, POS_NAMES[item], taken, hold, st));
+          }
           grid.appendChild(btn);
         }
       });
@@ -1152,27 +1172,19 @@
       } else {
         btn.innerHTML = `<span>${staffCurrentZone.name}</span><small class="half-tag">Libre</small>`;
       }
-      rosterChunks.push(buildRosterSlotHtml(code, staffCurrentZone.name, taken, hold, st));
+      if (matchesStaffSearch(code, staffCurrentZone.name, st, hold, searchQ)) {
+        rosterChunks.push(buildRosterSlotHtml(code, staffCurrentZone.name, taken, hold, st));
+      }
       wrap.appendChild(btn); canvas.appendChild(wrap);
     }
 
-    roster.innerHTML = `<h3>Detalle de ${escapeHtml(staffCurrentZone.name)}</h3>` + rosterChunks.join("");
+    roster.innerHTML = `<h3>Detalle de ${escapeHtml(staffCurrentZone.name)}</h3>` + (rosterChunks.length ? rosterChunks.join("") : `<div style="color:var(--muted); font-size:0.84rem; padding:8px 0;">No hay puestos que coincidan con la búsqueda en este toldo.</div>`);
   }
 
   function renderStaffDashboardData(data) {
-    if (data.staffMeta) {
-      if (data.staffMeta.notes) {
-        staffNotesMap = { ...data.staffMeta.notes };
-        saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
-      }
-      if (data.staffMeta.solvent) {
-        staffSettledBrands = new Set(
-          Object.entries(data.staffMeta.solvent)
-            .filter(([, flag]) => Boolean(flag))
-            .map(([bKey]) => String(bKey).toLowerCase())
-        );
-        saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
-      }
+    if (data.staffMeta && data.staffMeta.notes) {
+      staffNotesMap = { ...data.staffMeta.notes };
+      saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
     }
 
     const brandsList = Array.isArray(data.brands) ? data.brands : staffBrandsCache;
@@ -1183,16 +1195,16 @@
     staffHoldsCache = holds;
 
     const searchQ = (document.getElementById("staffSearchInput")?.value || "").trim().toLowerCase();
-    const debtFilter = document.getElementById("staffDebtFilter")?.value || "all";
-
-    let totalPaid = 0, totalDebt = 0;
-    brandsList.forEach(b => {
-      totalPaid += Number(b.paidSum || 0);
-      totalDebt += getEffectiveRemaining(b);
-    });
+    const statusFilter = document.getElementById("staffStatusFilter")?.value || "all";
 
     const occupiedList = stands.filter(s => isTaken(s.status));
     const holdCodes = Object.keys(holds);
+    let totalPaid = 0, totalDebt = 0;
+
+    brandsList.forEach(b => {
+      totalPaid += Number(b.paidSum || 0);
+      totalDebt += Number(b.remaining || 0);
+    });
 
     document.getElementById("kpiOccupied").textContent = occupiedList.length;
     document.getElementById("kpiHolds").textContent = holdCodes.length;
@@ -1200,46 +1212,44 @@
     document.getElementById("kpiDebt").textContent = formatMoney(totalDebt);
     document.getElementById("staffStatusMsg").textContent = `Última actualización: ${new Date().toLocaleTimeString()}`;
 
+    const brandsBody = document.getElementById("staffBrandsTableBody");
     const filteredBrands = brandsList.filter(b => {
-      const rem = getEffectiveRemaining(b);
-      if (debtFilter === "debt" && rem <= 0) return false;
-      if (debtFilter === "solvent" && rem > 0) return false;
-      if (!searchQ) return true;
-      const assigned = findBrandAssignments(b.brand, stands, holds).map(a => a.code).join(" ").toLowerCase();
-      const noteHit = assigned.split(" ").some(c => (staffNotesMap[c] || "").toLowerCase().includes(searchQ));
-      const hay = `${b.brand || ""} ${b.standType || ""} ${b.furniture || ""} ${assigned}`.toLowerCase();
-      return hay.includes(searchQ) || noteHit;
+      const targetBrand = String(b.brand || "").trim().toLowerCase();
+      const matchedStands = occupiedList.filter(s => String(s.brand || "").trim().toLowerCase() === targetBrand);
+      const isSolvente = Number(b.remaining || 0) <= 0.01;
+      if (statusFilter === "debt" && isSolvente) return false;
+      if (statusFilter === "paid" && !isSolvente) return false;
+      if (statusFilter === "unassigned" && matchedStands.length > 0) return false;
+      if (searchQ) {
+        const hay = `${b.brand} ${b.standType} ${b.furniture} ${matchedStands.map(s => s.id).join(" ")}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
     });
 
-    const payBody = document.getElementById("staffPaymentsBody");
-    if (!filteredBrands.length) {
-      payBody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay registros en sugufest stands que coincidan con el filtro.</td></tr>`;
-    } else {
-      payBody.innerHTML = filteredBrands.map(b => {
-        const assigned = findBrandAssignments(b.brand, stands, holds).map(a => a.code);
-        const rem = getEffectiveRemaining(b);
-        const bKey = String(b.brand || "").trim().toLowerCase();
-        const isSettled = staffSettledBrands.has(bKey);
-        const p34 = Number(b.p3 || 0) + Number(b.p4 || 0);
-        const settleBtn = rem > 0
-          ? `<button type="button" class="btn-mini-ok" onclick="markBrandSolvent('${escapeHtml(b.brand)}')">Marcar solvente</button>`
-          : (isSettled ? `<button type="button" class="btn-secondary" style="padding:4px 7px; font-size:0.72rem;" onclick="reopenBrandDebt('${escapeHtml(b.brand)}')">Reabrir saldo</button>` : `<span style="color:#86efac; font-size:0.75rem; font-weight:700;">PAGADO</span>`);
-
-        return `<tr>
-          <td>#${escapeHtml(b.rowIndex)}</td>
-          <td><strong>${escapeHtml(b.brand)}</strong></td>
-          <td>${escapeHtml(b.standType || "—")}<br><small style="color:var(--muted)">${escapeHtml(b.furniture || "—")}</small></td>
-          <td>${formatMoney(b.totalAmount)}</td>
-          <td>${formatMoney(b.p1)}</td>
-          <td>${formatMoney(b.p2)}</td>
-          <td>${formatMoney(p34)}</td>
-          <td style="color:${rem > 0 ? "#fca5a5" : "#86efac"}; font-weight:700;">${formatMoney(rem)}</td>
-          <td><span class="badge-pill ${rem > 0 ? "badge-apartado" : "badge-libre"}">${rem > 0 ? "PENDIENTE" : "PAGADO"}</span></td>
-          <td>${buildRowMicroTentHtml(assigned)}</td>
-          <td>${settleBtn}</td>
-        </tr>`;
-      }).join("");
-    }
+    brandsBody.innerHTML = filteredBrands.length ? filteredBrands.map(b => {
+      const targetBrand = String(b.brand || "").trim().toLowerCase();
+      const matchedStands = occupiedList.filter(s => String(s.brand || "").trim().toLowerCase() === targetBrand);
+      const isSolvente = Number(b.remaining || 0) <= 0.01;
+      const statusBadge = isSolvente ? `<span class="badge-pill badge-solvente">SOLVENTE</span>` : `<span class="badge-pill badge-deuda">PENDIENTE</span>`;
+      const actionBtn = isSolvente
+        ? `<span style="color:var(--muted); font-size:0.75rem;">Sin deuda</span>`
+        : `<button type="button" class="btn-mini-success" onclick="staffSettleBrandDebt('${escapeHtml(b.brand)}', ${Number(b.totalAmount || 0)}, ${Number(b.remaining || 0)})">Marcar solvente</button>`;
+      const p34 = Number(b.pago3 || 0) + Number(b.pago4 || 0);
+      return `<tr>
+        <td style="color:var(--muted);">#${b.row}</td>
+        <td><strong>${escapeHtml(b.brand)}</strong></td>
+        <td>${escapeHtml(b.standType || "—")}<br><span style="color:var(--muted); font-size:0.76rem;">${escapeHtml(b.furniture || "No")}</span></td>
+        <td>${formatMoney(b.totalAmount)}</td>
+        <td>${formatMoney(b.pago1)}</td>
+        <td>${formatMoney(b.pago2)}</td>
+        <td>${formatMoney(p34)}</td>
+        <td style="color:${isSolvente ? '#86efac' : '#fca5a5'}; font-weight:700;">${formatMoney(b.remaining)}</td>
+        <td>${statusBadge}</td>
+        <td>${buildMiniTentPreviewHtml(matchedStands)}</td>
+        <td>${actionBtn}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay stands que coincidan con el filtro.</td></tr>`;
 
     renderStaffZoneTabs();
     renderStaffFullZoneMap();
@@ -1261,6 +1271,15 @@
       body: JSON.stringify({ action: "staff_clear_hold", password: staffSessionPassword, code })
     });
     delete activeHolds[code];
+    loadStaffDashboard();
+  }
+
+  async function staffSettleBrandDebt(brand, totalAmount, remaining) {
+    if (!confirm(`¿Confirmas que "${brand}" saldó los ${formatMoney(remaining)} pendientes?`)) return;
+    await fetch(APPS_SCRIPT_WEB_APP_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "staff_settle_brand", password: staffSessionPassword, brand, totalAmount })
+    });
     loadStaffDashboard();
   }
 
@@ -1311,13 +1330,13 @@
     document.getElementById("viewLogin").classList.remove("active");
     switchView("payment");
     await refreshRemoteState();
+    const rec = getBrandSheetRecord(rawId);
+    if (rec) applyExistingBrandRecord(rec);
     updateBrandStatusBanner();
   }
 
   function logoutBrandSession() {
     loggedInBrandId = ""; paymentVerified = false; stopHoldCountdown();
-    document.getElementById("installmentSelect").value = "PAGO 1";
-    document.getElementById("paymentFormTitle").textContent = "1. Reportar Pago de Alquiler de Stand";
     document.getElementById("brandStatusBanner").classList.remove("active");
     document.getElementById("sessionBar").classList.remove("active");
     document.getElementById("mainNav").classList.remove("active");
@@ -1333,18 +1352,26 @@
     return { hasRef: ref.length > 0, hasCap: Boolean(captureBase64Data || captureFileName), ok: ref.length > 0 && Boolean(captureBase64Data || captureFileName) };
   }
 
+  function hasExistingSeatEligibility() {
+    const rec = getBrandSheetRecord(loggedInBrandId);
+    if (!rec) return false;
+    const total = Number(rec.totalAmount || calculateTotalAmount() || 1);
+    const paid = Number(rec.paidSum || 0);
+    return paid >= (total * 0.25) - 0.01;
+  }
+
   function getMissingRequirementMessage() {
+    if (paymentVerified || hasExistingSeatEligibility()) return "";
     const { hasRef, hasCap } = hasReferenceAndCapture();
-    if (!hasRef && !hasCap) return "No puedes elegir puesto todavía: ingresa el número de referencia y adjunta el capture del pago.";
-    if (!hasRef) return "No puedes elegir puesto todavía: ingresa el número de referencia del pago.";
-    if (!hasCap) return "No puedes elegir puesto todavía: sube el capture del pago.";
-    if (!paymentVerified) return "Haz clic en 'Guardar en sugufest stands y Continuar' para habilitar el mapa.";
-    return "";
+    if (!hasRef && !hasCap) return "Reporta tu abono (desde 25% o 50%) ingresando el número de referencia y adjuntando el comprobante.";
+    if (!hasRef) return "Ingresa el número de referencia de tu pago para continuar.";
+    if (!hasCap) return "Adjunta el capture / comprobante de tu pago para continuar.";
+    return "Haz clic en 'Registrar Pago y Continuar' para habilitar el mapa.";
   }
 
   function updatePaymentGate() {
     const { hasRef, hasCap } = hasReferenceAndCapture();
-    if (!hasRef || !hasCap) paymentVerified = false;
+    if ((!hasRef || !hasCap) && !hasExistingSeatEligibility()) paymentVerified = false;
     const msg = getMissingRequirementMessage();
     const payAlert = document.getElementById("payGateAlert");
     const mapAlert = document.getElementById("mapGateAlert");
@@ -1364,35 +1391,36 @@
     navigator.clipboard.writeText(`Datos de Pago\n\nPago Móvil: ${PAYMENT_INFO.pagoMovil}\nTransferencia: ${PAYMENT_INFO.transferencia}\n\n${PAYMENT_INFO.binance}`).then(() => alert("Datos de pago copiados."));
   }
 
-  function updatePaymentSummary() {
-    const brandInput = document.getElementById("payBrandInput").value.trim();
-    const inst = document.getElementById("installmentSelect")?.value || "PAGO 1";
-    const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
-    const paid = parseFloat(document.getElementById("payAmount").value) || 0;
-    const rec = getBrandSheetRecord(brandInput || loggedInBrandId);
-    const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
-    const remaining = Math.max(0, total - (inst === "PAGO 1" ? paid : prevPaid + paid));
-    document.getElementById("sumBrand").textContent = brandInput || loggedInBrandId || chosenStandSummary.brand || "Por definir";
-    document.getElementById("sumInstallment").textContent = inst;
-    document.getElementById("sumPlace").textContent = chosenStandSummary.place;
-    document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
-    document.getElementById("sumTotal").textContent = formatMoney(total);
-    document.getElementById("sumPaid").textContent = formatMoney(paid);
-    document.getElementById("sumRemaining").textContent = formatMoney(remaining);
-    const box = document.getElementById("debtBox");
-    box.classList.toggle("paid-full", total > 0 && remaining <= 0);
-    box.firstElementChild.textContent = (total > 0 && remaining <= 0) ? "¡Saldo cubierto por completo!" : "Quedarías debiendo:";
-  }
-
   function selectPercentage(pct) {
     selectedPercentage = pct;
     document.querySelectorAll(".pct-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.pct) === pct));
-    recalcFromPercentage();
-  }
-  function recalcFromPercentage() {
-    const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
-    document.getElementById("payAmount").value = ((total * selectedPercentage) / 100).toFixed(2).replace(/\.00$/, "");
     updatePaymentSummary();
+  }
+
+  function updatePaymentSummary() {
+    const brandInput = document.getElementById("payBrandInput").value.trim();
+    const rec = getBrandSheetRecord(brandInput || loggedInBrandId);
+    const total = calculateTotalAmount();
+    const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
+    const paidNow = Number(((total * selectedPercentage) / 100).toFixed(2));
+    const remaining = Math.max(0, Number((total - prevPaid - paidNow).toFixed(2)));
+    const inst = document.getElementById("payInstallment").value;
+
+    [25, 50, 75, 100].forEach(p => {
+      const el = document.getElementById(`pctAmt${p}`);
+      if (el) el.textContent = formatMoney((total * p) / 100);
+    });
+
+    document.getElementById("sumBrand").textContent = brandInput || loggedInBrandId || chosenStandSummary.brand || "Por definir";
+    document.getElementById("sumPlace").textContent = chosenStandSummary.place;
+    document.getElementById("sumPackage").textContent = chosenStandSummary.pkg;
+    document.getElementById("sumTotal").textContent = formatMoney(total);
+    document.getElementById("sumPrevPaid").textContent = formatMoney(prevPaid);
+    document.getElementById("sumInstallmentLabel").textContent = inst;
+    document.getElementById("sumPctLabel").textContent = `${selectedPercentage}%`;
+    document.getElementById("sumPaid").textContent = formatMoney(paidNow);
+    document.getElementById("sumRemaining").textContent = formatMoney(remaining);
+    document.getElementById("debtBox").classList.toggle("paid-full", remaining === 0);
   }
 
   function readImageFile(input, onReady) {
@@ -1420,7 +1448,7 @@
     readImageFile(input, d => {
       if (!d) {
         captureFileName = captureMimeType = captureBase64Data = "";
-        img.style.display = "none"; txt.textContent = "Debes adjuntar el capture del pago para poder continuar.";
+        img.style.display = "none"; txt.textContent = "Adjunta el capture y la referencia para habilitar tu selección de puesto (desde 25% o 50%).";
         updatePaymentGate(); return;
       }
       captureFileName = d.name; captureMimeType = d.type; captureBase64Data = d.base64;
@@ -1431,7 +1459,11 @@
 
   function switchView(viewName) {
     if (!loggedInBrandId) { logoutBrandSession(); return; }
-    if (viewName === "map" && !paymentVerified) { alert(getMissingRequirementMessage()); updatePaymentGate(); return; }
+    if (viewName === "map" && !paymentVerified && !hasExistingSeatEligibility()) {
+      alert(getMissingRequirementMessage());
+      updatePaymentGate();
+      return;
+    }
     document.getElementById("viewLogin").classList.remove("active");
     document.getElementById("viewStaff").classList.remove("active");
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
@@ -1543,19 +1575,9 @@
             if (json && json.ok) {
               if (json.holds) activeHolds = json.holds;
               if (Array.isArray(json.brands)) staffBrandsCache = json.brands;
-              if (json.staffMeta) {
-                if (json.staffMeta.notes) {
-                  staffNotesMap = { ...json.staffMeta.notes };
-                  saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
-                }
-                if (json.staffMeta.solvent) {
-                  staffSettledBrands = new Set(
-                    Object.entries(json.staffMeta.solvent)
-                      .filter(([, flag]) => Boolean(flag))
-                      .map(([bKey]) => String(bKey).toLowerCase())
-                  );
-                  saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
-                }
+              if (json.staffMeta && json.staffMeta.notes) {
+                staffNotesMap = { ...json.staffMeta.notes };
+                saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
               }
             }
           })
@@ -1565,7 +1587,9 @@
     await Promise.all(tasks);
     if (document.getElementById("viewMap").classList.contains("active")) renderMap();
     refreshBrandSuggestions();
+    updatePaymentSummary();
     updateBrandStatusBanner();
+    updatePaymentGate();
   }
 
   function sendHoldInBackground(code, brand, rollbackFn) {
@@ -1626,9 +1650,8 @@
   function handleTypeOrFurnitureChange() {
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const isHalf = isHalfAndHalfType(t), total = calculateTotalAmount();
-    document.getElementById("payTotalImport").value = total;
     chosenStandSummary.standType = t; chosenStandSummary.furniture = f; chosenStandSummary.pkg = formatPackageLabel(t, f);
-    recalcFromPercentage();
+    updatePaymentSummary();
     document.getElementById("mapSumType").textContent = TYPE_LABELS[t] || t;
     document.getElementById("mapSumFurniture").textContent = FURNITURE_LABELS[f] || f;
     document.getElementById("mapSumTotal").textContent = formatMoney(total);
@@ -1645,7 +1668,7 @@
   }
 
   function handleSlotClick(slot) {
-    if (!paymentVerified || !hasReferenceAndCapture().ok) { alert(getMissingRequirementMessage()); return; }
+    if (!paymentVerified && !hasExistingSeatEligibility()) { alert(getMissingRequirementMessage()); return; }
     if (DISABLED_SLOTS.has(slot)) return;
 
     const isHalf = isHalfAndHalfType(document.getElementById("standTypeSelect").value);
@@ -1710,8 +1733,8 @@
   function updateSelectionUI() {
     const banner = document.getElementById("selectedInfo"), btn = document.getElementById("reserveBtn");
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
-    const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
-    if (!paymentVerified || !hasReferenceAndCapture().ok) { banner.textContent = getMissingRequirementMessage(); btn.disabled = true; return; }
+    const total = calculateTotalAmount();
+    if (!paymentVerified && !hasExistingSeatEligibility()) { banner.textContent = getMissingRequirementMessage(); btn.disabled = true; return; }
     if (selectedSlots.length === 0 || mainSlot === null) { banner.textContent = "Toca un cuadro verde en el mapa para comenzar"; btn.disabled = true; return; }
     if (currentZone.type === "tent" && isHalfAndHalfType(t) && halfSlot === null) {
       banner.textContent = `${currentZone.name} — Principal: ${POS_NAMES[mainSlot]} | Ahora toca un cuadro vecino para el 1/2 cuadro extra`; btn.disabled = true; return;
@@ -1767,33 +1790,34 @@
 
   async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
-    const installment = document.getElementById("installmentSelect")?.value || "PAGO 1";
-    const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
-    const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
-    const amount = parseFloat(document.getElementById("payAmount").value) || 0;
     const rec = getBrandSheetRecord(brand);
+    const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
+    const totalImport = calculateTotalAmount(), amountPaid = Number(((totalImport * selectedPercentage) / 100).toFixed(2));
     const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
-    const remaining = Math.max(0, totalImport - (installment === "PAGO 1" ? amount : prevPaid + amount));
-    const method = document.getElementById("payMethod").value, reference = document.getElementById("payReference").value.trim();
-    const contact = document.getElementById("payContact").value.trim();
+    const remaining = Math.max(0, Number((totalImport - prevPaid - amountPaid).toFixed(2)));
+    const installment = document.getElementById("payInstallment").value, method = document.getElementById("payMethod").value;
+    const reference = document.getElementById("payReference").value.trim(), contact = document.getElementById("payContact").value.trim();
     const statusEl = document.getElementById("paySaveStatus");
     const { hasRef, hasCap } = hasReferenceAndCapture();
 
-    if (!brand || !amount || !contact) { alert("Completa Nombre de Stand (ID), Monto y Contacto."); return; }
-    if (!hasRef) { paymentVerified = false; updatePaymentGate(); alert("Debes ingresar el número de referencia del pago para poder continuar."); document.getElementById("payReference").focus(); return; }
-    if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Debes subir el capture del pago para poder continuar."); document.getElementById("payCaptureFile").focus(); return; }
+    if (!brand) { alert("Completa el nombre de tu Stand / Marca (ID)."); return; }
+    if (!hasRef) { paymentVerified = false; updatePaymentGate(); alert("Ingresa el número de referencia de tu pago."); document.getElementById("payReference").focus(); return; }
+    if (!hasCap) { paymentVerified = false; updatePaymentGate(); alert("Adjunta el comprobante / capture del pago."); document.getElementById("payCaptureFile").focus(); return; }
 
     syncBrandName(brand);
-    lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
+    lastPaymentReport = {
+      brand, standType: t, furniture: f, totalImport, installment,
+      percentage: selectedPercentage, amount: amountPaid, remaining, method, reference, contact
+    };
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = `Guardando ${installment} en sugufest stands...`;
+      statusEl.textContent = `Anotando ${installment} en Google Sheets...`;
       try {
         const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
           method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "payment", sessionId: SESSION_ID, brand, installment, percentage: `${selectedPercentage}%`,
-            standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
+            standType: t, furniture: f, totalAmount: totalImport, amount: amountPaid, remainingAmount: remaining,
             method, reference, captureLink: captureFileName,
             captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
           })
@@ -1801,20 +1825,23 @@
         const data = await res.json();
         if (data && Array.isArray(data.brands)) {
           staffBrandsCache = data.brands;
-          updateBrandStatusBanner();
         }
       } catch (_) {}
     }
 
     paymentVerified = true;
     updatePaymentGate();
+    updateBrandStatusBanner();
     chosenStandSummary = { ...chosenStandSummary, brand, standType: t, furniture: f, pkg: formatPackageLabel(t, f) };
     updatePaymentSummary();
 
-    const alreadyHasStand = Object.values(standsStatus).some(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === brand.toLowerCase());
-    if (installment !== "PAGO 1" && alreadyHasStand) {
-      const msg = `Hola! Reporto mi *${installment}*:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Concepto:* ${installment} (${selectedPercentage}%)\n- *Importe total:* ${formatMoney(totalImport)}\n- *Monto pagado ahora:* ${formatMoney(amount)}\n- *Saldo restante:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}\n- *Contacto:* ${contact}`;
-      statusEl.textContent = `${installment} guardado en sugufest stands. Abriendo WhatsApp...`;
+    const targetLower = brand.trim().toLowerCase();
+    const alreadySeated = Object.values(standsStatus).some(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === targetLower);
+
+    if (alreadySeated) {
+      statusEl.textContent = `${installment} registrado en Google Sheets.`;
+      let msg = `Hola! Reporto cuota adicional de mi stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Cuota:* ${installment} (${selectedPercentage}%)\n- *Monto abonado:* ${formatMoney(amountPaid)}\n- *Saldo pendiente:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}`;
+      msg += captureFileName ? `\n- *Capture:* ${captureFileName} (adjunto por aquí)` : "";
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
       return;
     }
@@ -1829,12 +1856,12 @@
   }
 
   async function submitReservation() {
-    if (!paymentVerified || !hasReferenceAndCapture().ok) { alert(getMissingRequirementMessage()); updatePaymentGate(); return; }
+    if (!paymentVerified && !hasExistingSeatEligibility()) { alert(getMissingRequirementMessage()); updatePaymentGate(); return; }
     const brand = document.getElementById("brandName").value.trim() || loggedInBrandId;
     const cat = document.getElementById("brandCategory").value.trim();
     const contact = document.getElementById("brandContact").value.trim();
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
-    const total = parseFloat(document.getElementById("payTotalImport").value) || calculateTotalAmount();
+    const total = calculateTotalAmount();
     const statusEl = document.getElementById("saveStatus");
     if (selectedSlots.length === 0 || !brand || !cat || !contact) { alert("Toca un cuadro libre y completa todos tus datos."); return; }
 
@@ -1863,29 +1890,28 @@
     updateBrandStatusBanner();
 
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Guardando apartado definitivo...";
+      statusEl.textContent = "Guardando apartado en Google Sheets...";
       fetch(APPS_SCRIPT_WEB_APP_URL, {
         method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "reserve", sessionId: SESSION_ID, zone: currentZone.name,
           codes: mainCode + (halfCode ? ` (+1/2 en ${halfCode})` : ""),
           codesArray: [mainCode], mainCode, halfCode, places: placesText, standType: t, furniture: f,
-          totalAmount: total, mode: `${formatPackageLabel(t, f)} ($${total})`, brand, category: cat, contact,
-          logoFileName, logoMimeType, logoBase64: logoBase64Data
+          totalAmount: total, mode: `${formatPackageLabel(t, f)} ($${total})`,
+          brand, category: cat, contact, logoFileName, logoMimeType, logoBase64: logoBase64Data
         })
       }).catch(() => {});
     }
 
     const payData = lastPaymentReport || {
-      brand, totalImport: total, installment: document.getElementById("installmentSelect")?.value || "PAGO 1",
-      percentage: `${selectedPercentage}%`,
-      amount: parseFloat(document.getElementById("payAmount").value) || 0,
-      remaining: Math.max(0, total - (parseFloat(document.getElementById("payAmount").value) || 0)),
+      brand, totalImport: total, installment: document.getElementById("payInstallment").value,
+      percentage: selectedPercentage, amount: Number(((total * selectedPercentage) / 100).toFixed(2)),
+      remaining: Math.max(0, Number((total - (total * selectedPercentage) / 100).toFixed(2))),
       method: document.getElementById("payMethod").value, reference: document.getElementById("payReference").value.trim(),
       contact
     };
-    let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Concepto:* ${payData.installment} (${payData.percentage})\n- *Importe total:* ${formatMoney(payData.totalImport || total)}\n- *Monto pagado:* ${formatMoney(payData.amount)}\n- *Saldo restante:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
-    msg += captureFileName ? `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
+    let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Importe total:* ${formatMoney(payData.totalImport)}\n- *Cuota:* ${payData.installment} (${payData.percentage}%)\n- *Monto abonado:* ${formatMoney(payData.amount)}\n- *Saldo pendiente:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
+    msg += captureFileName ? `\n- *Capture:* ${captureFileName} (adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture por aquí)`;
 
     statusEl.textContent = "Listo. Abriendo WhatsApp...";
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
