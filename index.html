@@ -287,10 +287,6 @@
       padding: 5px 9px; border-radius: 6px; border: 1px solid #10b981; background: #122e24;
       color: #86efac; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
-    .btn-mini-link {
-      padding: 4px 8px; border-radius: 6px; border: 1px solid #3b82f6; background: #162238;
-      color: #93c5fd; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: inline-block;
-    }
     .staff-note-input {
       width: 100%; min-width: 150px; padding: 5px 7px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--bg); color: #fff; font-size: 0.76rem;
@@ -346,7 +342,7 @@
       <div class="card">
         <h2>Iniciar Sesión con ID de Emprendimiento</h2>
         <p class="login-hint">
-          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID para comenzar. Si ya apartaste stand o reportaste pago antes, verás tu estado actual y podrás reportar tu <strong>PAGO 2</strong>.
+          Usa el <strong>nombre de tu emprendimiento</strong> como tu ID para comenzar. Si ya estás registrado en <strong>sugufest stands</strong>, verás tu importe, lo abonado en PAGO 1–4 y podrás reportar tu siguiente cuota.
         </p>
         <div class="form-group">
           <label for="loginIdInput">ID / Nombre de tu emprendimiento *</label>
@@ -362,8 +358,8 @@
   <section id="viewPayment" class="view-section">
     <div class="brand-status-banner" id="brandStatusBanner">
       <div class="brand-status-top">
-        <div><strong>Estado de tu stand:</strong> <span id="brandStatusHeadline">—</span></div>
-        <button type="button" class="btn-pay2" id="startPay2Btn" onclick="prepareSecondPayment()">Reportar PAGO 2</button>
+        <div><strong>Estado en sugufest stands:</strong> <span id="brandStatusHeadline">—</span></div>
+        <button type="button" class="btn-pay2" id="startPay2Btn" onclick="prepareNextInstallment()">Reportar Siguiente Pago</button>
       </div>
       <div id="brandStatusDetails"></div>
     </div>
@@ -379,10 +375,12 @@
         </div>
 
         <div class="form-group">
-          <label for="installmentSelect">Concepto / Cuota</label>
+          <label for="installmentSelect">Columna de Pago en sugufest stands</label>
           <select id="installmentSelect" onchange="updatePaymentSummary()">
-            <option value="PAGO 1">PAGO 1 (Abono inicial)</option>
-            <option value="PAGO 2">PAGO 2 (Segunda cuota / Saldo)</option>
+            <option value="PAGO 1">PAGO 1</option>
+            <option value="PAGO 2">PAGO 2</option>
+            <option value="PAGO 3">PAGO 3</option>
+            <option value="PAGO 4">PAGO 4</option>
           </select>
         </div>
 
@@ -423,7 +421,7 @@
         </div>
 
         <div class="form-group">
-          <label for="payTotalImport">Monto total del stand (en $) *</label>
+          <label for="payTotalImport">Importe total del stand (en $) *</label>
           <input type="number" id="payTotalImport" step="0.01" min="0" value="40" oninput="recalcFromPercentage()">
         </div>
 
@@ -470,7 +468,7 @@
           <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
         </div>
 
-        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Enviar Pago e Ir a Elegir Puesto</button>
+        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Guardar en sugufest stands y Continuar</button>
         <div class="req-alert" id="payGateAlert"></div>
         <div class="status-note" id="paySaveStatus"></div>
       </div>
@@ -478,10 +476,10 @@
       <div class="card">
         <h2>Resumen de Tu Stand y Saldo</h2>
         <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
-        <div class="summary-row"><span>Concepto:</span><strong id="sumInstallment">PAGO 1</strong></div>
+        <div class="summary-row"><span>Cuota destino:</span><strong id="sumInstallment">PAGO 1</strong></div>
         <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
         <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
-        <div class="summary-row"><span>Monto total:</span><strong id="sumTotal">$40.00</strong></div>
+        <div class="summary-row"><span>Importe total:</span><strong id="sumTotal">$40.00</strong></div>
         <div class="summary-row"><span>Abono actual:</span><strong id="sumPaid">$20.00</strong></div>
         <div class="debt-box" id="debtBox">
           <div>Quedarías debiendo:</div>
@@ -570,36 +568,36 @@
       <div class="staff-kpis">
         <div class="kpi-card"><div class="kpi-label">Stands Apartados</div><div class="kpi-val" id="kpiOccupied">0</div></div>
         <div class="kpi-card"><div class="kpi-label">Bloqueos Temporales</div><div class="kpi-val" id="kpiHolds">0</div></div>
-        <div class="kpi-card"><div class="kpi-label">Total Abonado</div><div class="kpi-val" id="kpiPaid">$0.00</div></div>
-        <div class="kpi-card"><div class="kpi-label">Saldo por Cobrar</div><div class="kpi-val" id="kpiDebt">$0.00</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Abonado (P1–P4)</div><div class="kpi-val" id="kpiPaid">$0.00</div></div>
+        <div class="kpi-card"><div class="kpi-label">Saldo Adeudado</div><div class="kpi-val" id="kpiDebt">$0.00</div></div>
       </div>
 
       <div class="staff-filters-bar">
-        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto, referencia o contacto..." oninput="applyStaffFilters()">
+        <input type="text" id="staffSearchInput" placeholder="Buscar por marca, puesto o tipo de stand..." oninput="applyStaffFilters()">
         <select id="staffDebtFilter" onchange="applyStaffFilters()">
-          <option value="all">Todos los pagos / stands</option>
-          <option value="debt">Solo con deuda pendiente (Restante &gt; $0)</option>
-          <option value="solvent">Solo solventes (Restante = $0)</option>
+          <option value="all">Todos los stands</option>
+          <option value="debt">Solo PENDIENTE / con deuda</option>
+          <option value="solvent">Solo PAGADO / solventes</option>
         </select>
         <button type="button" class="btn-secondary" onclick="clearStaffFilters()">Limpiar filtros</button>
       </div>
 
       <div class="status-note" id="staffStatusMsg" style="margin-bottom:12px;"></div>
 
-      <h2>Solicitudes y Pagos Reportados</h2>
+      <h2>Control de Pagos en sugufest stands</h2>
       <div class="table-wrap" style="margin-bottom:20px;">
         <table class="staff-table">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Marca / ID</th>
-              <th>Concepto / Modalidad</th>
-              <th>Total</th>
-              <th>Abonado</th>
-              <th>Restante</th>
-              <th>Método / Ref.</th>
-              <th>Contacto</th>
-              <th>Capture</th>
+              <th>Fila</th>
+              <th>NOMBRE DEL STAND</th>
+              <th>Tipo / Mobiliario</th>
+              <th>Importe Total</th>
+              <th>PAGO 1</th>
+              <th>PAGO 2</th>
+              <th>PAGO 3–4</th>
+              <th>Saldo Adeudado</th>
+              <th>Estado</th>
               <th>Vista Toldo</th>
               <th>Acción Saldo</th>
             </tr>
@@ -701,7 +699,7 @@
   let logoFileName = "", logoMimeType = "", logoBase64Data = "", logoPreviewDataUrl = "";
   let captureFileName = "", captureMimeType = "", captureBase64Data = "";
   let loggedInBrandId = "", paymentVerified = false, lastPaymentReport = null;
-  let staffSessionPassword = "", staffCurrentZone = ZONES[0], staffStandsCache = [], staffHoldsCache = {}, staffPaymentsCache = [];
+  let staffSessionPassword = "", staffCurrentZone = ZONES[0], staffStandsCache = [], staffHoldsCache = {}, staffBrandsCache = [];
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
   let myHoldExpiresAt = 0, holdCountdownInterval = null;
 
@@ -766,6 +764,12 @@
     if (banner) { banner.classList.remove("active"); banner.textContent = ""; }
   }
 
+  function getBrandSheetRecord(brandName) {
+    const target = String(brandName || "").trim().toLowerCase();
+    if (!target) return null;
+    return staffBrandsCache.find(b => String(b.brand || "").trim().toLowerCase() === target) || null;
+  }
+
   function updateBrandStatusBanner() {
     const banner = document.getElementById("brandStatusBanner");
     if (!banner || !loggedInBrandId) {
@@ -773,11 +777,11 @@
       return;
     }
     const target = loggedInBrandId.trim().toLowerCase();
+    const rec = getBrandSheetRecord(loggedInBrandId);
     const matchedStands = Object.values(standsStatus).filter(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === target);
-    const matchedPayments = staffPaymentsCache.filter(p => String(p.brand || "").trim().toLowerCase() === target);
     const isSettled = staffSettledBrands.has(target);
 
-    if (!matchedStands.length && !matchedPayments.length) {
+    if (!rec && !matchedStands.length) {
       banner.classList.remove("active");
       return;
     }
@@ -786,31 +790,40 @@
       ? matchedStands.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ")
       : "Pendiente por elegir en el mapa";
 
-    const latestPay = matchedPayments[0] || null;
-    const totalVal = latestPay ? Number(latestPay.totalAmount || 0) : calculateTotalAmount();
-    const paidSum = matchedPayments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
-    const debtVal = isSettled ? 0 : (latestPay ? Math.max(0, Number(latestPay.remainingAmount ?? (totalVal - paidSum))) : Math.max(0, totalVal - paidSum));
+    const totalVal = rec ? Number(rec.totalAmount || 0) : calculateTotalAmount();
+    const paidSum = rec ? Number(rec.paidSum || 0) : 0;
+    const debtVal = isSettled ? 0 : (rec ? Math.max(0, Number(rec.remainingAmount ?? (totalVal - paidSum))) : Math.max(0, totalVal - paidSum));
+    const nextInst = rec?.nextInstallment || "PAGO 2";
 
     banner.classList.add("active");
-    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText}`;
+    document.getElementById("brandStatusHeadline").textContent = `Puesto: ${placeText} · Estado: ${rec?.paymentStatus || (debtVal <= 0 ? "PAGADO" : "PENDIENTE")}`;
     document.getElementById("brandStatusDetails").innerHTML =
-      `Total stand: <strong>${formatMoney(totalVal)}</strong> · Llevas abonado: <strong>${formatMoney(paidSum)}</strong> · Saldo pendiente: <strong>${formatMoney(debtVal)}</strong>`;
+      `Importe total: <strong>${formatMoney(totalVal)}</strong> · Abonado (P1–P4): <strong>${formatMoney(paidSum)}</strong> · Saldo adeudado: <strong>${formatMoney(debtVal)}</strong>`;
 
     const pay2Btn = document.getElementById("startPay2Btn");
     pay2Btn.style.display = debtVal > 0 ? "inline-block" : "none";
+    pay2Btn.textContent = `Reportar ${nextInst}`;
     pay2Btn.dataset.debt = String(debtVal);
     pay2Btn.dataset.total = String(totalVal);
     pay2Btn.dataset.place = placeText;
+    pay2Btn.dataset.nextInst = nextInst;
+    if (rec?.standType && TYPE_PRICES[rec.standType] !== undefined) {
+      document.getElementById("standTypeSelect").value = rec.standType;
+    }
+    if (rec?.furniture && FURNITURE_PRICES[rec.furniture] !== undefined) {
+      document.getElementById("furnitureSelect").value = rec.furniture;
+    }
   }
 
-  function prepareSecondPayment() {
+  function prepareNextInstallment() {
     const btn = document.getElementById("startPay2Btn");
     const debt = parseFloat(btn.dataset.debt || "0") || 0;
     const total = parseFloat(btn.dataset.total || "0") || 0;
     const place = btn.dataset.place || "Puesto ya asignado";
+    const nextInst = btn.dataset.nextInst || "PAGO 2";
 
-    document.getElementById("installmentSelect").value = "PAGO 2";
-    document.getElementById("paymentFormTitle").textContent = "1. Reportar PAGO 2 (Segunda Cuota / Saldo)";
+    document.getElementById("installmentSelect").value = nextInst;
+    document.getElementById("paymentFormTitle").textContent = `1. Reportar ${nextInst}`;
     if (total > 0) document.getElementById("payTotalImport").value = total.toFixed(2).replace(/\.00$/, "");
     if (debt > 0) document.getElementById("payAmount").value = debt.toFixed(2).replace(/\.00$/, "");
     chosenStandSummary.place = place;
@@ -867,7 +880,7 @@
   async function loadStaffDashboard() {
     if (!staffSessionPassword) return;
     const statusEl = document.getElementById("staffStatusMsg");
-    statusEl.textContent = "Actualizando solicitudes y estado de stands...";
+    statusEl.textContent = "Actualizando datos de sugufest stands...";
     try {
       const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
         method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -881,35 +894,61 @@
     }
   }
 
-  function getEffectiveRemaining(payment) {
-    const bKey = String(payment.brand || "").trim().toLowerCase();
+  function getEffectiveRemaining(brandRow) {
+    const bKey = String(brandRow.brand || "").trim().toLowerCase();
     if (staffSettledBrands.has(bKey)) return 0;
-    return Math.max(0, Number(payment.remainingAmount || 0));
+    return Math.max(0, Number(brandRow.remainingAmount || 0));
   }
 
-  function markBrandSolvent(brandName) {
+  async function setBrandSolventRemote(brandName, isSolvent) {
     const bKey = String(brandName || "").trim().toLowerCase();
     if (!bKey) return;
-    staffSettledBrands.add(bKey);
+    if (isSolvent) staffSettledBrands.add(bKey);
+    else staffSettledBrands.delete(bKey);
     saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
-    renderStaffDashboardData({ payments: staffPaymentsCache, stands: staffStandsCache, holds: staffHoldsCache });
+    renderStaffDashboardData({ brands: staffBrandsCache, stands: staffStandsCache, holds: staffHoldsCache });
     updateBrandStatusBanner();
+
+    if (staffSessionPassword && APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      try {
+        const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "staff_set_solvent", password: staffSessionPassword, brand: brandName, solvent: isSolvent })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.staffMeta && data.staffMeta.solvent) {
+          staffSettledBrands = new Set(Object.entries(data.staffMeta.solvent).filter(([, v]) => Boolean(v)).map(([k]) => k));
+          saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
+          renderStaffDashboardData({ brands: staffBrandsCache, stands: staffStandsCache, holds: staffHoldsCache });
+        }
+      } catch (_) {}
+    }
   }
 
-  function reopenBrandDebt(brandName) {
-    const bKey = String(brandName || "").trim().toLowerCase();
-    staffSettledBrands.delete(bKey);
-    saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
-    renderStaffDashboardData({ payments: staffPaymentsCache, stands: staffStandsCache, holds: staffHoldsCache });
-    updateBrandStatusBanner();
-  }
+  function markBrandSolvent(brandName) { setBrandSolventRemote(brandName, true); }
+  function reopenBrandDebt(brandName) { setBrandSolventRemote(brandName, false); }
 
-  function saveStaffNote(code, noteText) {
+  async function saveStaffNote(code, noteText) {
     const clean = String(noteText || "").trim();
     if (clean) staffNotesMap[code] = clean;
     else delete staffNotesMap[code];
     saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
     const statusEl = document.getElementById("staffStatusMsg");
+    if (statusEl) statusEl.textContent = `Guardando nota de ${code}...`;
+
+    if (staffSessionPassword && APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
+      try {
+        const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "staff_save_note", password: staffSessionPassword, code: code, note: clean })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.staffMeta && data.staffMeta.notes) {
+          staffNotesMap = { ...data.staffMeta.notes };
+          saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
+        }
+      } catch (_) {}
+    }
     if (statusEl) statusEl.textContent = `Nota guardada para ${code}.`;
   }
 
@@ -920,7 +959,7 @@
   }
 
   function applyStaffFilters() {
-    renderStaffDashboardData({ payments: staffPaymentsCache, stands: staffStandsCache, holds: staffHoldsCache });
+    renderStaffDashboardData({ brands: staffBrandsCache, stands: staffStandsCache, holds: staffHoldsCache });
   }
 
   function exportAssemblySheet() {
@@ -946,13 +985,11 @@
       if (zoneItems.length) {
         lines.push(`[${z.name.toUpperCase()}]`);
         zoneItems.forEach(item => {
-          const bLow = item.brand.toLowerCase();
-          const p = staffPaymentsCache.find(x => String(x.brand || "").trim().toLowerCase() === bLow);
-          const rem = p ? getEffectiveRemaining(p) : 0;
+          const rec = getBrandSheetRecord(item.brand);
+          const rem = rec ? getEffectiveRemaining(rec) : 0;
           const note = staffNotesMap[item.code] || "Sin nota";
-          const pkg = p ? `${p.standType} / ${p.furniture}` : "—";
-          const contact = p ? p.contact : "—";
-          lines.push(`- ${item.code} (${item.pos}): ${item.brand} | ${pkg} | Contacto: ${contact} | Saldo: ${formatMoney(rem)} | Nota: ${note}`);
+          const pkg = rec ? `${rec.standType} / ${rec.furniture}` : "—";
+          lines.push(`- ${item.code} (${item.pos}): ${item.brand} | ${pkg} | Saldo: ${formatMoney(rem)} | Nota: ${note}`);
         });
         lines.push("");
       }
@@ -1098,10 +1135,25 @@
   }
 
   function renderStaffDashboardData(data) {
-    const payments = Array.isArray(data.payments) ? data.payments : [];
-    const stands = Array.isArray(data.stands) ? data.stands : [];
-    const holds = data.holds || {};
-    staffPaymentsCache = payments;
+    if (data.staffMeta) {
+      if (data.staffMeta.notes) {
+        staffNotesMap = { ...data.staffMeta.notes };
+        saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
+      }
+      if (data.staffMeta.solvent) {
+        staffSettledBrands = new Set(
+          Object.entries(data.staffMeta.solvent)
+            .filter(([, flag]) => Boolean(flag))
+            .map(([bKey]) => String(bKey).toLowerCase())
+        );
+        saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
+      }
+    }
+
+    const brandsList = Array.isArray(data.brands) ? data.brands : staffBrandsCache;
+    const stands = Array.isArray(data.stands) ? data.stands : staffStandsCache;
+    const holds = data.holds || staffHoldsCache;
+    staffBrandsCache = brandsList;
     staffStandsCache = stands;
     staffHoldsCache = holds;
 
@@ -1109,9 +1161,9 @@
     const debtFilter = document.getElementById("staffDebtFilter")?.value || "all";
 
     let totalPaid = 0, totalDebt = 0;
-    payments.forEach(p => {
-      totalPaid += Number(p.amount || 0);
-      totalDebt += getEffectiveRemaining(p);
+    brandsList.forEach(b => {
+      totalPaid += Number(b.paidSum || 0);
+      totalDebt += getEffectiveRemaining(b);
     });
 
     const occupiedList = stands.filter(s => isTaken(s.status));
@@ -1123,42 +1175,40 @@
     document.getElementById("kpiDebt").textContent = formatMoney(totalDebt);
     document.getElementById("staffStatusMsg").textContent = `Última actualización: ${new Date().toLocaleTimeString()}`;
 
-    const filteredPayments = payments.filter(p => {
-      const rem = getEffectiveRemaining(p);
+    const filteredBrands = brandsList.filter(b => {
+      const rem = getEffectiveRemaining(b);
       if (debtFilter === "debt" && rem <= 0) return false;
       if (debtFilter === "solvent" && rem > 0) return false;
       if (!searchQ) return true;
-      const assigned = findBrandAssignments(p.brand, stands, holds).map(a => a.code).join(" ").toLowerCase();
-      const hay = `${p.brand || ""} ${p.reference || ""} ${p.contact || ""} ${p.standType || ""} ${assigned}`.toLowerCase();
+      const assigned = findBrandAssignments(b.brand, stands, holds).map(a => a.code).join(" ").toLowerCase();
+      const hay = `${b.brand || ""} ${b.standType || ""} ${b.furniture || ""} ${assigned}`.toLowerCase();
       return hay.includes(searchQ);
     });
 
     const payBody = document.getElementById("staffPaymentsBody");
-    if (!filteredPayments.length) {
-      payBody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay registros que coincidan con el filtro.</td></tr>`;
+    if (!filteredBrands.length) {
+      payBody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">No hay registros en sugufest stands que coincidan con el filtro.</td></tr>`;
     } else {
-      payBody.innerHTML = filteredPayments.map(p => {
-        const capBtn = p.captureUrl && p.captureUrl.startsWith("http")
-          ? `<a class="btn-mini-link" href="${escapeHtml(p.captureUrl)}" target="_blank" rel="noopener">Ver capture</a>`
-          : `<span style="color:var(--muted)">${escapeHtml(p.captureUrl || "—")}</span>`;
-        const assigned = findBrandAssignments(p.brand, stands, holds).map(a => a.code);
-        const rem = getEffectiveRemaining(p);
-        const bKey = String(p.brand || "").trim().toLowerCase();
+      payBody.innerHTML = filteredBrands.map(b => {
+        const assigned = findBrandAssignments(b.brand, stands, holds).map(a => a.code);
+        const rem = getEffectiveRemaining(b);
+        const bKey = String(b.brand || "").trim().toLowerCase();
         const isSettled = staffSettledBrands.has(bKey);
+        const p34 = Number(b.p3 || 0) + Number(b.p4 || 0);
         const settleBtn = rem > 0
-          ? `<button type="button" class="btn-mini-ok" onclick="markBrandSolvent('${escapeHtml(p.brand)}')">Marcar solvente</button>`
-          : (isSettled ? `<button type="button" class="btn-secondary" style="padding:4px 7px; font-size:0.72rem;" onclick="reopenBrandDebt('${escapeHtml(p.brand)}')">Reabrir saldo</button>` : `<span style="color:#86efac; font-size:0.75rem; font-weight:700;">Al día</span>`);
+          ? `<button type="button" class="btn-mini-ok" onclick="markBrandSolvent('${escapeHtml(b.brand)}')">Marcar solvente</button>`
+          : (isSettled ? `<button type="button" class="btn-secondary" style="padding:4px 7px; font-size:0.72rem;" onclick="reopenBrandDebt('${escapeHtml(b.brand)}')">Reabrir saldo</button>` : `<span style="color:#86efac; font-size:0.75rem; font-weight:700;">PAGADO</span>`);
 
         return `<tr>
-          <td>${escapeHtml(p.date)}</td>
-          <td><strong>${escapeHtml(p.brand)}</strong></td>
-          <td><strong>${escapeHtml(p.installment || "PAGO 1")}</strong> · ${escapeHtml(p.standType)}<br><small style="color:var(--muted)">${escapeHtml(p.furniture)}</small></td>
-          <td>${formatMoney(p.totalAmount)}</td>
-          <td style="color:#86efac; font-weight:700;">${formatMoney(p.amount)} (${escapeHtml(p.percentage)})</td>
+          <td>#${escapeHtml(b.rowIndex)}</td>
+          <td><strong>${escapeHtml(b.brand)}</strong></td>
+          <td>${escapeHtml(b.standType || "—")}<br><small style="color:var(--muted)">${escapeHtml(b.furniture || "—")}</small></td>
+          <td>${formatMoney(b.totalAmount)}</td>
+          <td>${formatMoney(b.p1)}</td>
+          <td>${formatMoney(b.p2)}</td>
+          <td>${formatMoney(p34)}</td>
           <td style="color:${rem > 0 ? "#fca5a5" : "#86efac"}; font-weight:700;">${formatMoney(rem)}</td>
-          <td>${escapeHtml(p.method)}<br><small style="color:var(--muted)">Ref: ${escapeHtml(p.reference)}</small></td>
-          <td>${escapeHtml(p.contact)}</td>
-          <td>${capBtn}</td>
+          <td><span class="badge-pill ${rem > 0 ? "badge-apartado" : "badge-libre"}">${rem > 0 ? "PENDIENTE" : "PAGADO"}</span></td>
           <td>${buildRowMicroTentHtml(assigned)}</td>
           <td>${settleBtn}</td>
         </tr>`;
@@ -1299,7 +1349,7 @@
     if (!hasRef && !hasCap) return "No puedes elegir puesto todavía: ingresa el número de referencia y adjunta el capture del pago.";
     if (!hasRef) return "No puedes elegir puesto todavía: ingresa el número de referencia del pago.";
     if (!hasCap) return "No puedes elegir puesto todavía: sube el capture del pago.";
-    if (!paymentVerified) return "Haz clic en 'Enviar Pago e Ir a Elegir Puesto' para habilitar el mapa.";
+    if (!paymentVerified) return "Haz clic en 'Guardar en sugufest stands y Continuar' para habilitar el mapa.";
     return "";
   }
 
@@ -1330,7 +1380,9 @@
     const inst = document.getElementById("installmentSelect")?.value || "PAGO 1";
     const total = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const paid = parseFloat(document.getElementById("payAmount").value) || 0;
-    const remaining = Math.max(0, total - paid);
+    const rec = getBrandSheetRecord(brandInput || loggedInBrandId);
+    const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
+    const remaining = Math.max(0, total - (inst === "PAGO 1" ? paid : prevPaid + paid));
     document.getElementById("sumBrand").textContent = brandInput || loggedInBrandId || chosenStandSummary.brand || "Por definir";
     document.getElementById("sumInstallment").textContent = inst;
     document.getElementById("sumPlace").textContent = chosenStandSummary.place;
@@ -1469,6 +1521,7 @@
   function refreshBrandSuggestions() {
     const dl = document.getElementById("registeredBrandsList"), set = new Set();
     Object.values(standsStatus).forEach(s => { if (s.brand && s.brand.trim()) set.add(s.brand.trim()); });
+    staffBrandsCache.forEach(b => { if (b.brand && b.brand.trim()) set.add(b.brand.trim()); });
     dl.innerHTML = "";
     set.forEach(b => { const o = document.createElement("option"); o.value = b; dl.appendChild(o); });
   }
@@ -1497,7 +1550,26 @@
       tasks.push(
         fetch(APPS_SCRIPT_WEB_APP_URL + "?t=" + Date.now())
           .then(r => r.json())
-          .then(json => { if (json && json.ok && json.holds) activeHolds = json.holds; })
+          .then(json => {
+            if (json && json.ok) {
+              if (json.holds) activeHolds = json.holds;
+              if (Array.isArray(json.brands)) staffBrandsCache = json.brands;
+              if (json.staffMeta) {
+                if (json.staffMeta.notes) {
+                  staffNotesMap = { ...json.staffMeta.notes };
+                  saveLocalJson(STAFF_NOTES_STORAGE_KEY, staffNotesMap);
+                }
+                if (json.staffMeta.solvent) {
+                  staffSettledBrands = new Set(
+                    Object.entries(json.staffMeta.solvent)
+                      .filter(([, flag]) => Boolean(flag))
+                      .map(([bKey]) => String(bKey).toLowerCase())
+                  );
+                  saveLocalJson(STAFF_SETTLED_STORAGE_KEY, Array.from(staffSettledBrands));
+                }
+              }
+            }
+          })
           .catch(() => {})
       );
     }
@@ -1704,13 +1776,15 @@
     }
   }
 
-  function submitPaymentReport() {
+  async function submitPaymentReport() {
     const brand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const installment = document.getElementById("installmentSelect")?.value || "PAGO 1";
     const t = document.getElementById("standTypeSelect").value, f = document.getElementById("furnitureSelect").value;
     const totalImport = parseFloat(document.getElementById("payTotalImport").value) || 0;
     const amount = parseFloat(document.getElementById("payAmount").value) || 0;
-    const remaining = Math.max(0, totalImport - amount);
+    const rec = getBrandSheetRecord(brand);
+    const prevPaid = rec ? Number(rec.paidSum || 0) : 0;
+    const remaining = Math.max(0, totalImport - (installment === "PAGO 1" ? amount : prevPaid + amount));
     const method = document.getElementById("payMethod").value, reference = document.getElementById("payReference").value.trim();
     const contact = document.getElementById("payContact").value.trim();
     const statusEl = document.getElementById("paySaveStatus");
@@ -1722,17 +1796,25 @@
 
     syncBrandName(brand);
     lastPaymentReport = { brand, standType: t, furniture: f, totalImport, installment, percentage: `${selectedPercentage}%`, amount, remaining, method, reference, contact };
+
     if (APPS_SCRIPT_WEB_APP_URL.startsWith("http")) {
-      statusEl.textContent = "Subiendo capture y registrando pago...";
-      fetch(APPS_SCRIPT_WEB_APP_URL, {
-        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "payment", sessionId: SESSION_ID, brand, installment, percentage: `${selectedPercentage}%`,
-          standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
-          method, reference, captureLink: captureFileName,
-          captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
-        })
-      }).catch(() => {});
+      statusEl.textContent = `Guardando ${installment} en sugufest stands...`;
+      try {
+        const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "payment", sessionId: SESSION_ID, brand, installment, percentage: `${selectedPercentage}%`,
+            standType: t, furniture: f, totalAmount: totalImport, amount, remainingAmount: remaining,
+            method, reference, captureLink: captureFileName,
+            captureFileName, captureMimeType, captureBase64: captureBase64Data, contact
+          })
+        });
+        const data = await res.json();
+        if (data && Array.isArray(data.brands)) {
+          staffBrandsCache = data.brands;
+          updateBrandStatusBanner();
+        }
+      } catch (_) {}
     }
 
     paymentVerified = true;
@@ -1741,9 +1823,9 @@
     updatePaymentSummary();
 
     const alreadyHasStand = Object.values(standsStatus).some(s => isTaken(s.status) && String(s.brand || "").trim().toLowerCase() === brand.toLowerCase());
-    if (installment === "PAGO 2" && alreadyHasStand) {
-      const msg = `Hola! Reporto mi *PAGO 2*:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Concepto:* ${installment} (${selectedPercentage}%)\n- *Monto total:* ${formatMoney(totalImport)}\n- *Monto pagado ahora:* ${formatMoney(amount)}\n- *Saldo restante:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}\n- *Contacto:* ${contact}`;
-      statusEl.textContent = "PAGO 2 registrado. Abriendo WhatsApp...";
+    if (installment !== "PAGO 1" && alreadyHasStand) {
+      const msg = `Hola! Reporto mi *${installment}*:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Concepto:* ${installment} (${selectedPercentage}%)\n- *Importe total:* ${formatMoney(totalImport)}\n- *Monto pagado ahora:* ${formatMoney(amount)}\n- *Saldo restante:* ${formatMoney(remaining)}\n- *Método:* ${method}\n- *Referencia:* ${reference}\n- *Contacto:* ${contact}`;
+      statusEl.textContent = `${installment} guardado en sugufest stands. Abriendo WhatsApp...`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
       return;
     }
@@ -1813,7 +1895,7 @@
       method: document.getElementById("payMethod").value, reference: document.getElementById("payReference").value.trim(),
       contact
     };
-    let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Concepto:* ${payData.installment} (${payData.percentage})\n- *Monto total:* ${formatMoney(payData.totalImport || total)}\n- *Monto pagado:* ${formatMoney(payData.amount)}\n- *Saldo restante:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
+    let msg = `Hola! Reporto mi pago y selección de stand:\n\n- *Stand / Marca (ID):* ${brand}\n- *Ubicación:* ${chosenStandSummary.place}\n- *Tipo y mobiliario:* ${chosenStandSummary.pkg}\n- *Concepto:* ${payData.installment} (${payData.percentage})\n- *Importe total:* ${formatMoney(payData.totalImport || total)}\n- *Monto pagado:* ${formatMoney(payData.amount)}\n- *Saldo restante:* ${formatMoney(payData.remaining)}\n- *Método:* ${payData.method}\n- *Referencia:* ${payData.reference}\n- *Contacto:* ${contact}`;
     msg += captureFileName ? `\n- *Capture:* ${captureFileName} (subido a Drive y adjunto por aquí)` : `\n- *Capture:* (Adjunto el capture del pago por aquí)`;
 
     statusEl.textContent = "Listo. Abriendo WhatsApp...";
