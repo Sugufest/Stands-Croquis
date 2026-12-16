@@ -217,7 +217,7 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 20px; width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
     }
-    .modal-box h3 { margin: 0 0 8px; color: #fff; font-size: 1.1rem; }
+    .modal-box h3 { margin: 0 0 14px; color: #fff; font-size: 1.1rem; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     .btn-secondary {
       padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
@@ -576,8 +576,7 @@
 
 <div class="modal-backdrop" id="staffPasswordModal" onclick="if(event.target===this) closeStaffModal()">
   <div class="modal-box">
-    <h3>Acceso exclusivo solo para staff del SuguFest</h3>
-    <p class="login-hint">Área restringida al equipo organizador de Sugu Fest. Ingresa la clave para revisar solicitudes, captures y puestos.</p>
+    <h3>acceso exclusivo para staff del sugufest</h3>
     <div class="form-group">
       <label for="staffPwdInput">Contraseña de Staff</label>
       <input type="password" id="staffPwdInput" placeholder="••••••••" onkeydown="if(event.key==='Enter') verifyStaffLogin()">
