@@ -104,7 +104,7 @@
       gap: 10px; margin-bottom: 12px;
     }
     .tent-editor-layout {
-      display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: start;
+      display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start;
     }
     @media (max-width: 820px) { .tent-editor-layout { grid-template-columns: 1fr; } }
     .tent-editor-preview-box {
@@ -139,13 +139,24 @@
 
     .tent-box {
       border: 3px solid #3b82f6; border-radius: 12px; padding: 14px;
-      background: #141a23; max-width: 430px; margin: 0 auto 14px;
+      background: #141a23; max-width: 440px; margin: 0 auto 14px;
     }
     .tent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .tent-center {
-      grid-column: 1 / -1; display: flex; align-items: center;
-      justify-content: center; font-weight: 800; font-size: 1.05rem; color: #60a5fa;
-      text-align: center; padding: 4px 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.05rem; color: #60a5fa;
+      text-align: center; padding: 4px;
+    }
+    .tent-center.full-span {
+      grid-column: 1 / -1;
+    }
+    .tent-extra-divider {
+      grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
+      font-size: 0.72rem; font-weight: 700; color: #93c5fd; text-transform: uppercase;
+      letter-spacing: 0.04em; margin-top: 2px;
+    }
+    .tent-extra-divider::before, .tent-extra-divider::after {
+      content: ""; flex: 1; height: 1px; background: #293548;
     }
     .booth-btn {
       aspect-ratio: 1 / 1; border: none; border-radius: 8px; font-weight: 700;
@@ -170,9 +181,10 @@
       gap: 8px; margin-bottom: 6px; font-size: 0.88rem; font-weight: 700; color: #fff;
     }
     .tent-preview-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; line-height: 1.35; }
-    .tent-box.mini-preview { max-width: 260px; padding: 9px; margin: 0 auto 10px; border-width: 2px; }
+    .tent-box.mini-preview { max-width: 280px; padding: 9px; margin: 0 auto 10px; border-width: 2px; }
     .tent-box.mini-preview .tent-grid { gap: 6px; }
     .tent-box.mini-preview .tent-center { font-size: 0.82rem; }
+    .tent-box.mini-preview .tent-extra-divider { font-size: 0.62rem; }
     .tent-box.mini-preview .booth-btn { font-size: 0.62rem; border-radius: 6px; }
     .tent-box.mini-preview .half-tag { font-size: 0.52rem; }
     .tent-preview-status { text-align: center; font-size: 0.78rem; color: #fde68a; margin-bottom: 8px; font-weight: 600; }
@@ -387,12 +399,12 @@
 
     .mini-tent-card { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
     .mini-tent-grid {
-      display: grid; grid-template-columns: repeat(3, 18px); grid-template-rows: repeat(3, 16px); gap: 2px;
+      display: grid; grid-template-columns: repeat(3, 18px); gap: 2px;
       padding: 3px; border-radius: 6px; border: 1.5px solid #3b82f6; background: #141a23;
     }
     .mini-slot {
-      border-radius: 3px; font-size: 0.45rem; font-weight: 700; display: flex;
-      align-items: center; justify-content: center; color: #fff;
+      min-height: 16px; padding: 1px; border-radius: 3px; font-size: 0.45rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; color: #fff;
     }
     .mini-slot.free { background: #10b981; }
     .mini-slot.occupied { background: #ef4444; }
@@ -400,6 +412,10 @@
     .mini-slot.target { background: #f59e0b; color: #111827; outline: 1px solid #fde68a; }
     .mini-slot.disabled { background: #2a2f37; color: #6b7280; }
     .mini-slot.center { background: transparent; color: #60a5fa; font-size: 0.42rem; }
+    .mini-slot.extra-divider {
+      grid-column: 1 / -1; min-height: 9px; background: transparent;
+      color: #93c5fd; font-size: 0.4rem; letter-spacing: 0.03em;
+    }
     .mini-tent-caption { font-size: 0.72rem; font-weight: 700; color: #fde68a; }
 
     .staff-map-toolbar {
@@ -868,14 +884,17 @@
   const POS_NAMES = {
     1: "Sup. Izq.", 2: "Sup. Centro", 3: "Sup. Der.", 4: "Izq. Medio",
     5: "Der. Medio", 6: "Inf. Izq.", 7: "Inf. Centro", 8: "Inf. Der.",
-    9: "Puesto 9", 10: "Puesto 10", 11: "Puesto 11", 12: "Puesto 12"
+    9: "Extra 1 (P9)", 10: "Extra 2 (P10)", 11: "Extra 3 (P11)", 12: "Extra 4 (P12)"
   };
   const SHORT_POS_NAMES = {
     1: "Sup.", 2: "Sup.", 3: "Sup.", 4: "Izq.",
     5: "Der.", 6: "Inf.", 7: "—", 8: "Inf.",
-    9: "P9", 10: "P10", 11: "P11", 12: "P12"
+    9: "E1", 10: "E2", 11: "E3", 12: "E4"
   };
-  const ADJACENT_SLOTS = { 1: [2, 4], 2: [1, 3], 3: [2, 5], 4: [1, 6], 5: [3, 8], 6: [4, 8], 8: [5, 6] };
+  const ADJACENT_SLOTS = {
+    1: [2, 4], 2: [1, 3], 3: [2, 5], 4: [1, 6], 5: [3, 8], 6: [4, 8, 9], 8: [5, 6, 10],
+    9: [6, 10], 10: [8, 9, 11], 11: [10, 12], 12: [11]
+  };
 
   let standsStatus = {}, activeHolds = {}, currentZone = ZONES[1];
   let mainSlot = null, halfSlot = null, selectedSlots = [], customAmountOverride = null;
@@ -917,6 +936,58 @@
       return { cols, slotCount, enabledSlots };
     }
     return { cols: 3, slotCount: 8, enabledSlots: [1, 2, 3, 4, 5, 6, 8] };
+  }
+
+  function buildTentGridElement(opts) {
+    const {
+      zoneName,
+      cols,
+      slotCount,
+      mini = false,
+      renderCell
+    } = opts;
+
+    const box = document.createElement("div");
+    box.className = mini ? "tent-box mini-preview" : "tent-box";
+    if (mini) box.style.marginBottom = "0";
+
+    const grid = document.createElement("div");
+    grid.className = "tent-grid";
+    grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+    const extraSlots = slotCount > 8 ? Array.from({ length: slotCount - 8 }, (_, i) => i + 9) : [];
+    const useCenteredMidRow = cols === 3 && slotCount >= 8;
+
+    if (useCenteredMidRow) {
+      [1, 2, 3].forEach(n => grid.appendChild(renderCell(n)));
+      grid.appendChild(renderCell(4));
+      const ctr = document.createElement("div");
+      ctr.className = "tent-center";
+      ctr.textContent = zoneName;
+      grid.appendChild(ctr);
+      grid.appendChild(renderCell(5));
+      [6, 7, 8].forEach(n => grid.appendChild(renderCell(n)));
+    } else {
+      const upperCount = Math.min(8, slotCount);
+      for (let n = 1; n <= upperCount; n++) {
+        grid.appendChild(renderCell(n));
+      }
+      const ctr = document.createElement("div");
+      ctr.className = "tent-center full-span";
+      ctr.textContent = zoneName;
+      grid.appendChild(ctr);
+    }
+
+    if (extraSlots.length > 0) {
+      const div = document.createElement("div");
+      div.className = "tent-extra-divider";
+      div.textContent = "Puestos extra";
+      grid.appendChild(div);
+      extraSlots.forEach(n => grid.appendChild(renderCell(n)));
+    }
+
+    box.appendChild(grid);
+    return box;
   }
 
   function ensureLocalSlotsForZone(zoneId, zoneName, slotCount) {
@@ -1051,48 +1122,33 @@
     ensureLocalSlotsForZone(zoneId, zoneName, draftTentConfig.slotCount);
 
     const enabledSet = new Set(draftTentConfig.enabledSlots);
-    const box = document.createElement("div");
-    box.className = "tent-box mini-preview";
-    box.style.marginBottom = "0";
+    const box = buildTentGridElement({
+      zoneName,
+      cols: draftTentConfig.cols,
+      slotCount: draftTentConfig.slotCount,
+      mini: true,
+      renderCell: (item) => {
+        const code = `${zoneId}-${item}`;
+        const st = getStandRecordByCode(code);
+        const taken = isTaken(st.status);
+        const isEnabled = enabledSet.has(item);
+        const posName = POS_NAMES[item] || `Puesto ${item}`;
 
-    const grid = document.createElement("div");
-    grid.className = "tent-grid";
-    grid.style.gridTemplateColumns = `repeat(${draftTentConfig.cols}, 1fr)`;
-
-    const items = (draftTentConfig.cols === 3 && draftTentConfig.slotCount === 8)
-      ? [1, 2, 3, 4, "CENTER", 5, 6, 7, 8]
-      : Array.from({ length: draftTentConfig.slotCount }, (_, i) => i + 1);
-
-    items.forEach(item => {
-      if (item === "CENTER") {
-        const ctr = document.createElement("div");
-        ctr.className = "tent-center";
-        ctr.textContent = zoneName;
-        grid.appendChild(ctr);
-        return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "booth-btn editor-toggleable " + (!isEnabled ? "disabled-slot" : (taken ? "occupied" : "free"));
+        if (taken && isEnabled) {
+          btn.innerHTML = `<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${posName}</small>`;
+        } else if (isEnabled) {
+          btn.innerHTML = `<span>${posName}</span><small class="half-tag">Habilitado</small>`;
+        } else {
+          btn.innerHTML = `<span>${posName}</span><small class="half-tag">Bloqueado</small>`;
+        }
+        btn.onclick = () => toggleDraftSlotInEditor(item);
+        return btn;
       }
-
-      const code = `${zoneId}-${item}`;
-      const st = getStandRecordByCode(code);
-      const taken = isTaken(st.status);
-      const isEnabled = enabledSet.has(item);
-      const posName = POS_NAMES[item] || `Puesto ${item}`;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "booth-btn editor-toggleable " + (!isEnabled ? "disabled-slot" : (taken ? "occupied" : "free"));
-      if (taken && isEnabled) {
-        btn.innerHTML = `<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${posName}</small>`;
-      } else if (isEnabled) {
-        btn.innerHTML = `<span>${posName}</span><small class="half-tag">Habilitado</small>`;
-      } else {
-        btn.innerHTML = `<span>${posName}</span><small class="half-tag">Bloqueado</small>`;
-      }
-      btn.onclick = () => toggleDraftSlotInEditor(item);
-      grid.appendChild(btn);
     });
 
-    box.appendChild(grid);
     wrap.innerHTML = "";
     wrap.appendChild(box);
 
@@ -1154,6 +1210,7 @@
       renderMap();
       renderStaffFullZoneMap();
       renderStaffTentEditorLiveMap();
+      applyStaffFilters();
       statusEl.textContent = `Guardado (${zone}: ${enabledSlots.length}/${slotCount} habilitadas, ${cols} col.).`;
     } catch (err) {
       statusEl.textContent = "Error: " + (err.message || "Revisa la conexión");
@@ -1942,17 +1999,54 @@
 
     if (parts.length === 2 && !primaryCode.startsWith("Z-")) {
       const zonePrefix = parts[0];
-      const cells = [1, 2, 3, 4, "CENTER", 5, 6, 7, 8].map(item => {
-        if (item === "CENTER") return `<div class="mini-slot center">Toldo</div>`;
-        if (DISABLED_SLOTS.has(item)) return `<div class="mini-slot disabled">—</div>`;
+      const cfg = getEffectiveTentConfig(zonePrefix);
+      const enabledSet = new Set(cfg.enabledSlots);
+      const maxSlotInMatched = Math.max(...matchedStands.map(m => Number(m.slot || 0)));
+      const effectiveCount = Math.max(cfg.slotCount, maxSlotInMatched);
+      const cols = cfg.cols || 3;
+      const useCenteredMidRow = cols === 3 && effectiveCount >= 8;
+
+      const makeMiniSlot = (item) => {
+        if (!enabledSet.has(item)) return `<div class="mini-slot disabled">—</div>`;
         const code = `${zonePrefix}-${item}`;
         const st = getStandRecordByCode(code);
         const isTarget = matchedStands.some(m => m.id === code);
         const taken = isTaken(st.status);
         const cls = isTarget ? "target" : taken ? "occupied" : "free";
-        return `<div class="mini-slot ${cls}">${SHORT_POS_NAMES[item]}</div>`;
-      }).join("");
-      return `<div class="mini-tent-card"><div class="mini-tent-grid">${cells}</div><div class="mini-tent-caption">${escapeHtml(allCodesLabel)}</div></div>`;
+        const label = SHORT_POS_NAMES[item] || `P${item}`;
+        return `<div class="mini-slot ${cls}">${escapeHtml(label)}</div>`;
+      };
+
+      const cellChunks = [];
+      if (useCenteredMidRow) {
+        [1, 2, 3].forEach(n => cellChunks.push(makeMiniSlot(n)));
+        cellChunks.push(makeMiniSlot(4));
+        cellChunks.push(`<div class="mini-slot center">${escapeHtml(zonePrefix)}</div>`);
+        cellChunks.push(makeMiniSlot(5));
+        [6, 7, 8].forEach(n => cellChunks.push(makeMiniSlot(n)));
+      } else {
+        const upperLimit = Math.min(8, effectiveCount);
+        for (let n = 1; n <= upperLimit; n++) {
+          cellChunks.push(makeMiniSlot(n));
+        }
+        cellChunks.push(`<div class="mini-slot center" style="grid-column:1 / -1;">${escapeHtml(zonePrefix)}</div>`);
+      }
+
+      if (effectiveCount > 8) {
+        cellChunks.push(`<div class="mini-slot extra-divider">EXTRA</div>`);
+        for (let n = 9; n <= effectiveCount; n++) {
+          cellChunks.push(makeMiniSlot(n));
+        }
+      }
+
+      return `
+        <div class="mini-tent-card">
+          <div class="mini-tent-grid" style="grid-template-columns:repeat(${cols}, 18px);">
+            ${cellChunks.join("")}
+          </div>
+          <div class="mini-tent-caption">${escapeHtml(allCodesLabel)}</div>
+        </div>
+      `;
     }
 
     return `<div class="mini-tent-card"><span class="badge-pill badge-apartado">${escapeHtml(allCodesLabel)}</span></div>`;
@@ -2041,27 +2135,33 @@
       const enabledSet = new Set(cfg.enabledSlots);
       ensureLocalSlotsForZone(staffCurrentZone.id, staffCurrentZone.name, cfg.slotCount);
 
-      const box = document.createElement("div"); box.className = "tent-box";
-      const grid = document.createElement("div"); grid.className = "tent-grid";
-      grid.style.gridTemplateColumns = `repeat(${cfg.cols}, 1fr)`;
-
-      const items = (cfg.cols === 3 && cfg.slotCount === 8)
-        ? [1, 2, 3, 4, "CENTER", 5, 6, 7, 8]
-        : Array.from({ length: cfg.slotCount }, (_, i) => i + 1);
-
-      items.forEach(item => {
-        if (item === "CENTER") {
-          const ctr = document.createElement("div"); ctr.className = "tent-center"; ctr.textContent = staffCurrentZone.name; grid.appendChild(ctr);
-        } else if (!enabledSet.has(item)) {
+      const box = buildTentGridElement({
+        zoneName: staffCurrentZone.name,
+        cols: cfg.cols,
+        slotCount: cfg.slotCount,
+        mini: false,
+        renderCell: (item) => {
           const posName = POS_NAMES[item] || `Puesto ${item}`;
-          const d = document.createElement("button"); d.type = "button"; d.className = "booth-btn disabled-slot"; d.disabled = true;
-          d.innerHTML = `<span>${posName}</span><small class="half-tag">No disp.</small>`; grid.appendChild(d);
-        } else {
-          const posName = POS_NAMES[item] || `Puesto ${item}`;
-          const code = `${staffCurrentZone.id}-${item}`, st = getStandRecordByCode(code);
+          const code = `${staffCurrentZone.id}-${item}`;
+          const st = getStandRecordByCode(code);
           const taken = isTaken(st.status);
           const hold = !taken && staffHoldsCache[code] && Number(staffHoldsCache[code].expiresAt || 0) > Date.now() ? staffHoldsCache[code] : null;
-          const btn = document.createElement("button"); btn.type = "button";
+
+          if (!enabledSet.has(item)) {
+            const d = document.createElement("button");
+            d.type = "button";
+            d.className = "booth-btn disabled-slot";
+            d.disabled = true;
+            d.innerHTML = `<span>${posName}</span><small class="half-tag">No disp.</small>`;
+            return d;
+          }
+
+          if (matchesStaffSearch(code, posName, st, hold, searchQ)) {
+            rosterChunks.push(buildRosterSlotHtml(code, posName, taken, hold, st));
+          }
+
+          const btn = document.createElement("button");
+          btn.type = "button";
           btn.className = "booth-btn " + (taken ? "occupied" : hold ? "held" : "free");
           if (taken) {
             btn.innerHTML = `${st.logo ? `<img src="${escapeHtml(st.logo)}" class="booth-logo" onerror="this.style.display='none'">` : ""}<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${posName}</small>`;
@@ -2072,13 +2172,11 @@
           } else {
             btn.innerHTML = `<span>${posName}</span><small class="half-tag">Libre</small>`;
           }
-          if (matchesStaffSearch(code, posName, st, hold, searchQ)) {
-            rosterChunks.push(buildRosterSlotHtml(code, posName, taken, hold, st));
-          }
-          grid.appendChild(btn);
+          return btn;
         }
       });
-      box.appendChild(grid); canvas.appendChild(box);
+
+      canvas.appendChild(box);
     } else {
       const code = staffCurrentZone.id, st = getStandRecordByCode(code), taken = isTaken(st.status);
       const hold = !taken && staffHoldsCache[code] && Number(staffHoldsCache[code].expiresAt || 0) > Date.now() ? staffHoldsCache[code] : null;
@@ -2544,21 +2642,32 @@
       ? `${typeVal} (1.5 cuadros): toca un cuadro principal y luego un cuadro vecino.`
       : `${typeVal} (1 cuadro): toca un cuadro para ver cómo se ubica.`;
 
-    const box = document.createElement("div"); box.className = "tent-box mini-preview";
-    const grid = document.createElement("div"); grid.className = "tent-grid";
-    [1, 2, 3, 4, "CENTER", 5, 6, 7, 8].forEach(item => {
-      if (item === "CENTER") { const c = document.createElement("div"); c.className = "tent-center"; c.textContent = "Toldo"; grid.appendChild(c); }
-      else if (DISABLED_SLOTS.has(item)) { const d = document.createElement("button"); d.type = "button"; d.className = "booth-btn disabled-slot"; d.disabled = true; d.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`; grid.appendChild(d); }
-      else {
+    const box = buildTentGridElement({
+      zoneName: "Toldo",
+      cols: 3,
+      slotCount: 8,
+      mini: true,
+      renderCell: (item) => {
+        if (DISABLED_SLOTS.has(item)) {
+          const d = document.createElement("button");
+          d.type = "button";
+          d.className = "booth-btn disabled-slot";
+          d.disabled = true;
+          d.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">No disp.</small>`;
+          return d;
+        }
         const active = demoMainSlot === item || demoHalfSlot === item;
-        const btn = document.createElement("button"); btn.type = "button"; btn.className = "booth-btn " + (active ? "selected" : "free");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "booth-btn " + (active ? "selected" : "free");
         const tag = demoMainSlot === item ? "1 cuadro" : (demoHalfSlot === item ? "+1/2 cuadro" : "Libre");
         btn.innerHTML = `<span>${POS_NAMES[item]}</span><small class="half-tag">${tag}</small>`;
         btn.onclick = () => handleDemoSlotClick(item);
-        grid.appendChild(btn);
+        return btn;
       }
     });
-    box.appendChild(grid); wrap.innerHTML = ""; wrap.appendChild(box);
+
+    wrap.innerHTML = ""; wrap.appendChild(box);
     const st = document.getElementById("demoTentStatus");
     if (demoMainSlot === null) st.textContent = "Ejemplo: toca un cuadro para visualizar.";
     else if (!isHalf) st.textContent = `Ejemplo: 1 cuadro en ${POS_NAMES[demoMainSlot]}.`;
@@ -2865,22 +2974,21 @@
       const enabledSet = new Set(cfg.enabledSlots);
       ensureLocalSlotsForZone(currentZone.id, currentZone.name, cfg.slotCount);
 
-      const box = document.createElement("div"); box.className = "tent-box";
-      const grid = document.createElement("div"); grid.className = "tent-grid";
-      grid.style.gridTemplateColumns = `repeat(${cfg.cols}, 1fr)`;
-
-      const items = (cfg.cols === 3 && cfg.slotCount === 8)
-        ? [1, 2, 3, 4, "CENTER", 5, 6, 7, 8]
-        : Array.from({ length: cfg.slotCount }, (_, i) => i + 1);
-
-      items.forEach(item => {
-        if (item === "CENTER") {
-          const ctr = document.createElement("div"); ctr.className = "tent-center"; ctr.textContent = currentZone.name; grid.appendChild(ctr);
-        } else if (!enabledSet.has(item)) {
+      const box = buildTentGridElement({
+        zoneName: currentZone.name,
+        cols: cfg.cols,
+        slotCount: cfg.slotCount,
+        mini: false,
+        renderCell: (item) => {
           const posName = POS_NAMES[item] || `Puesto ${item}`;
-          const d = document.createElement("button"); d.type = "button"; d.className = "booth-btn disabled-slot"; d.disabled = true;
-          d.innerHTML = `<span>${posName}</span><small class="half-tag">No disp.</small>`; grid.appendChild(d);
-        } else {
+          if (!enabledSet.has(item)) {
+            const d = document.createElement("button");
+            d.type = "button";
+            d.className = "booth-btn disabled-slot";
+            d.disabled = true;
+            d.innerHTML = `<span>${posName}</span><small class="half-tag">No disp.</small>`;
+            return d;
+          }
           const code = `${currentZone.id}-${item}`, stand = standsStatus[code];
           const taken = isTaken(stand.status), held = !taken && isHeldByOther(code);
           const isMain = mainSlot === item, isHalfSel = halfSlot === item, b = document.createElement("button");
@@ -2888,10 +2996,11 @@
           b.className = "booth-btn " + (taken ? "occupied" : held ? "held" : (isMain || isHalfSel) ? "selected" : "free");
           b.innerHTML = buildBoothContent(stand, taken, held, isMain, isHalfSel);
           if (!taken && !held) b.onclick = () => handleSlotClick(item);
-          grid.appendChild(b);
+          return b;
         }
       });
-      box.appendChild(grid); c.appendChild(box);
+
+      c.appendChild(box);
     } else {
       const wrap = document.createElement("div"); wrap.className = "single-zone-wrap";
       const stand = standsStatus[currentZone.id], taken = isTaken(stand.status), held = !taken && isHeldByOther(currentZone.id), isMain = mainSlot === currentZone.id;
