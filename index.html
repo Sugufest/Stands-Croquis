@@ -52,6 +52,13 @@
       border-bottom: 1px solid var(--border); padding-bottom: 8px;
     }
 
+    .settled-stand-card {
+      display: none; background: #112921; border: 1px solid #10b981; color: #d1fae5;
+      border-radius: 12px; padding: 20px; margin-bottom: 16px; line-height: 1.55;
+    }
+    .settled-stand-card.active { display: block; }
+    .settled-stand-card h2 { border-bottom-color: rgba(16, 185, 129, 0.35); color: #a7f3d0; }
+
     .brand-status-banner {
       display: none; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       background: #132824; border: 1px solid #10b981; color: #d1fae5;
@@ -476,127 +483,136 @@
   </section>
 
   <section id="viewPayment" class="view-section">
-    <div class="brand-status-banner" id="brandStatusBanner">
-      <div>
-        <div><strong>Estado de tu reserva:</strong> <span id="brandStatusHeadline">—</span></div>
-        <div id="brandStatusDetails"></div>
-      </div>
-      <button type="button" class="btn-quota-badge" id="quickQuotaBtn" onclick="focusRemainingBalancePayment()">Pagar deuda pendiente</button>
+    <div class="settled-stand-card" id="settledStandCard">
+      <h2>Tu Stand Está Confirmado y Solvente</h2>
+      <p style="margin:0 0 8px;"><strong>Emprendimiento:</strong> <span id="settledBrandName">—</span></p>
+      <p style="margin:0 0 8px;"><strong>Puesto asignado:</strong> <span id="settledSeatInfo">—</span></p>
+      <p style="margin:0; color:#a7f3d0;">Ya completaste el pago de tu stand y elegiste tu puesto, por lo que no tienes pagos pendientes ni selección de puesto activa.</p>
     </div>
 
-    <div class="payment-layout">
-      <div class="card">
-        <h2 id="paymentFormTitle">1. Reportar Pago de Alquiler de Stand</h2>
-        <div class="bank-box" id="bankDetailsBox"></div>
-
-        <div class="locked-seat-box" id="lockedSeatBanner">
-          <strong>Puesto asignado:</strong> <span id="lockedSeatText">—</span>.
-          Las casillas para elegir o apartar un puesto nuevo quedan deshabilitadas para este stand. Aquí solo debes reportar y pagar tu deuda pendiente.
+    <div id="paymentActiveContent">
+      <div class="brand-status-banner" id="brandStatusBanner">
+        <div>
+          <div><strong>Estado de tu reserva:</strong> <span id="brandStatusHeadline">—</span></div>
+          <div id="brandStatusDetails"></div>
         </div>
-
-        <div class="form-group">
-          <label for="payBrandInput">Nombre de tu Stand / Marca (ID) *</label>
-          <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Nombre de tu emprendimiento" oninput="syncBrandName(this.value)">
-        </div>
-
-        <div id="standSetupFields">
-          <div class="form-group">
-            <label for="standTypeSelect">Tipo de stand *</label>
-            <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()">
-              <option value="Basico">Basico (1 cuadro - $40)</option>
-              <option value="Avanzado">Avanzado (1.5 cuadros - $45)</option>
-              <option value="Basico (Comida)">Basico (Comida) (1 cuadro - $35)</option>
-              <option value="Avanzado (comida)">Avanzado (comida) (1.5 cuadros - $40)</option>
-            </select>
-          </div>
-
-          <div class="tent-preview-panel">
-            <div class="tent-preview-header">
-              <span>Vista previa de toldo (ejemplo)</span>
-              <button type="button" class="btn-link-edit" onclick="resetDemoTent()">Reiniciar ejemplo</button>
-            </div>
-            <div class="tent-preview-sub" id="previewTentInstructions">Toca un cuadro del toldo ejemplo para ver cómo se ubica.</div>
-            <div id="tentPreviewGridWrap"></div>
-            <div class="tent-preview-status" id="demoTentStatus">Ejemplo: toca un cuadro para visualizar.</div>
-            <div class="tent-preview-legend">
-              <div>• <strong>Arriba:</strong> Sup. Izq., Sup. Centro, Sup. Der.</div>
-              <div>• <strong>En medio:</strong> Izq. Medio y Der. Medio a los lados del centro del toldo.</div>
-              <div>• <strong>Abajo:</strong> Inf. Izq. e Inf. Der. (Inf. Centro no disponible).</div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="furnitureSelect">Mobiliario *</label>
-            <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
-              <option value="No">No ($0)</option>
-              <option value="Paquete 1">Paquete 1 ($5 - 1 mesa y 2 sillas)</option>
-              <option value="Paquete 2">Paquete 2 ($8 - 2 mesas y 3 sillas)</option>
-              <option value="paquete 3">paquete 3 (+$50)</option>
-              <option value="Especial">Especial ($0)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Cuota de pago *</label>
-          <input type="hidden" id="payInstallment" value="PAGO 1">
-          <div id="installmentBtnContainer" class="installment-btn-wrap"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="payAmountInput">Monto que vas a pagar ahora (en $) *</label>
-          <input type="number" step="0.01" min="0" id="payAmountInput" placeholder="20" oninput="handleCustomAmountInput()">
-        </div>
-
-        <div class="form-group">
-          <label for="payMethod">Método de pago *</label>
-          <select id="payMethod">
-            <option value="Pago Móvil">Pago Móvil</option>
-            <option value="Transferencia Bancaria">Transferencia Bancaria</option>
-            <option value="Binance">Binance</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="payReference">Número de referencia *</label>
-          <input type="text" id="payReference" placeholder="Ej. 00849201" oninput="updatePaymentGate()">
-        </div>
-
-        <div class="form-group">
-          <label for="payCaptureFile">Capture del pago (obligatorio) *</label>
-          <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
-          <div class="logo-preview-row">
-            <img id="capturePreviewImg" alt="Vista previa del comprobante">
-            <span id="captureStatusText">Debes adjuntar el capture del pago para poder continuar.</span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="payContact">Instagram o teléfono de contacto *</label>
-          <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
-        </div>
-
-        <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Guardar y continuar</button>
-        <div class="req-alert" id="payGateAlert"></div>
-        <div class="status-note" id="paySaveStatus"></div>
+        <button type="button" class="btn-quota-badge" id="quickQuotaBtn" onclick="focusRemainingBalancePayment()">Pagar deuda pendiente</button>
       </div>
 
-      <div class="card">
-        <h2>Resumen de Tu Stand y Saldo</h2>
-        <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
-        <div class="summary-row"><span>Cuota actual:</span><strong id="sumInstallmentLabel">1.er Pago</strong></div>
-        <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
-        <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
-        <div class="summary-row"><span>Importe total del stand:</span><strong id="sumTotal">$40.00</strong></div>
-        <div class="summary-row"><span>Abonado previamente:</span><strong id="sumPrevPaid">$0.00</strong></div>
-        <div class="summary-row"><span>Este pago:</span><strong id="sumPaid">$20.00</strong></div>
-        <div class="debt-box" id="debtBox">
-          <div>Deuda / Saldo pendiente tras este pago:</div>
-          <div class="debt-amount" id="sumRemaining">$20.00</div>
+      <div class="payment-layout">
+        <div class="card">
+          <h2 id="paymentFormTitle">1. Reportar Pago de Alquiler de Stand</h2>
+          <div class="bank-box" id="bankDetailsBox"></div>
+
+          <div class="locked-seat-box" id="lockedSeatBanner">
+            <strong>Puesto asignado:</strong> <span id="lockedSeatText">—</span>.
+            Las casillas para elegir o apartar un puesto nuevo quedan deshabilitadas para este stand. Aquí solo debes reportar y pagar tu deuda pendiente.
+          </div>
+
+          <div class="form-group">
+            <label for="payBrandInput">Nombre de tu Stand / Marca (ID) *</label>
+            <input type="text" id="payBrandInput" list="registeredBrandsList" placeholder="Nombre de tu emprendimiento" oninput="syncBrandName(this.value)">
+          </div>
+
+          <div id="standSetupFields">
+            <div class="form-group">
+              <label for="standTypeSelect">Tipo de stand *</label>
+              <select id="standTypeSelect" onchange="handleTypeOrFurnitureChange()">
+                <option value="Basico">Basico (1 cuadro - $40)</option>
+                <option value="Avanzado">Avanzado (1.5 cuadros - $45)</option>
+                <option value="Basico (Comida)">Basico (Comida) (1 cuadro - $35)</option>
+                <option value="Avanzado (comida)">Avanzado (comida) (1.5 cuadros - $40)</option>
+              </select>
+            </div>
+
+            <div class="tent-preview-panel">
+              <div class="tent-preview-header">
+                <span>Vista previa de toldo (ejemplo)</span>
+                <button type="button" class="btn-link-edit" onclick="resetDemoTent()">Reiniciar ejemplo</button>
+              </div>
+              <div class="tent-preview-sub" id="previewTentInstructions">Toca un cuadro del toldo ejemplo para ver cómo se ubica.</div>
+              <div id="tentPreviewGridWrap"></div>
+              <div class="tent-preview-status" id="demoTentStatus">Ejemplo: toca un cuadro para visualizar.</div>
+              <div class="tent-preview-legend">
+                <div>• <strong>Arriba:</strong> Sup. Izq., Sup. Centro, Sup. Der.</div>
+                <div>• <strong>En medio:</strong> Izq. Medio y Der. Medio a los lados del centro del toldo.</div>
+                <div>• <strong>Abajo:</strong> Inf. Izq. e Inf. Der. (Inf. Centro no disponible).</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="furnitureSelect">Mobiliario *</label>
+              <select id="furnitureSelect" onchange="handleTypeOrFurnitureChange()">
+                <option value="No">No ($0)</option>
+                <option value="Paquete 1">Paquete 1 ($5 - 1 mesa y 2 sillas)</option>
+                <option value="Paquete 2">Paquete 2 ($8 - 2 mesas y 3 sillas)</option>
+                <option value="paquete 3">paquete 3 (+$50)</option>
+                <option value="Especial">Especial ($0)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Cuota de pago *</label>
+            <input type="hidden" id="payInstallment" value="PAGO 1">
+            <div id="installmentBtnContainer" class="installment-btn-wrap"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="payAmountInput">Monto que vas a pagar ahora (en $) *</label>
+            <input type="number" step="0.01" min="0" id="payAmountInput" placeholder="20" oninput="handleCustomAmountInput()">
+          </div>
+
+          <div class="form-group">
+            <label for="payMethod">Método de pago *</label>
+            <select id="payMethod">
+              <option value="Pago Móvil">Pago Móvil</option>
+              <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+              <option value="Binance">Binance</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="payReference">Número de referencia *</label>
+            <input type="text" id="payReference" placeholder="Ej. 00849201" oninput="updatePaymentGate()">
+          </div>
+
+          <div class="form-group">
+            <label for="payCaptureFile">Capture del pago (obligatorio) *</label>
+            <input type="file" id="payCaptureFile" accept="image/*" onchange="handleCaptureFile(this)">
+            <div class="logo-preview-row">
+              <img id="capturePreviewImg" alt="Vista previa del comprobante">
+              <span id="captureStatusText">Debes adjuntar el capture del pago para poder continuar.</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="payContact">Instagram o teléfono de contacto *</label>
+            <input type="text" id="payContact" placeholder="Ej. @tumarca / 0412-0000000">
+          </div>
+
+          <button class="btn-submit" id="submitPayBtn" onclick="submitPaymentReport()">Guardar y continuar</button>
+          <div class="req-alert" id="payGateAlert"></div>
+          <div class="status-note" id="paySaveStatus"></div>
         </div>
-        <div class="extra-chairs-note">
-          <strong>¿Necesitas sillas extras?</strong> Avísanos por nuestro WhatsApp
-          <a href="https://wa.me/584248616133" target="_blank" rel="noopener">+58 424-8616133</a> para coordinarlas.
+
+        <div class="card">
+          <h2>Resumen de Tu Stand y Saldo</h2>
+          <div class="summary-row"><span>Stand / Marca (ID):</span><strong id="sumBrand">Por definir</strong></div>
+          <div class="summary-row"><span>Cuota actual:</span><strong id="sumInstallmentLabel">1.er Pago</strong></div>
+          <div class="summary-row"><span>Tipo y mobiliario:</span><strong id="sumPackage">Basico + No</strong></div>
+          <div class="summary-row"><span>Ubicación elegida:</span><strong id="sumPlace">Por elegir en el siguiente paso</strong></div>
+          <div class="summary-row"><span>Importe total del stand:</span><strong id="sumTotal">$40.00</strong></div>
+          <div class="summary-row"><span>Abonado previamente:</span><strong id="sumPrevPaid">$0.00</strong></div>
+          <div class="summary-row"><span>Este pago:</span><strong id="sumPaid">$20.00</strong></div>
+          <div class="debt-box" id="debtBox">
+            <div>Deuda / Saldo pendiente tras este pago:</div>
+            <div class="debt-amount" id="sumRemaining">$20.00</div>
+          </div>
+          <div class="extra-chairs-note">
+            <strong>¿Necesitas sillas extras?</strong> Avísanos por nuestro WhatsApp
+            <a href="https://wa.me/584248616133" target="_blank" rel="noopener">+58 424-8616133</a> para coordinarlas.
+          </div>
         </div>
       </div>
     </div>
@@ -616,7 +632,7 @@
         <h2>2. Toca tu Cuadro en el Mapa</h2>
         <div class="locked-seat-box" id="mapLockedNotice">
           <strong>Ya tienes tu puesto asignado:</strong> <span id="mapLockedSeatLabel">—</span>.
-          Las casillas para elegir o apartar otro stand están bloqueadas para este emprendimiento. Ve a <strong>1. Reportar Pago / Saldo</strong> para abonar tu deuda pendiente.
+          Las casillas para elegir o apartar otro stand están bloqueadas para este emprendimiento. <span id="mapLockedNextStep">Ve a <strong>1. Reportar Pago / Saldo</strong> para abonar tu deuda pendiente.</span>
         </div>
         <div id="interactiveMapControls">
           <div class="legend">
@@ -1398,6 +1414,63 @@
     return getBrandAssignedSeats(brandName).length > 0;
   }
 
+  function hasPendingPaymentForBrand(brandName) {
+    const rec = getBrandSheetRecord(brandName);
+    if (!rec) return true;
+    const totalAmt = Number(rec.totalAmount || 0);
+    const paidSum = Number(rec.paidSum || (Number(rec.pago1 || 0) + Number(rec.pago2 || 0) + Number(rec.pago3 || 0) + Number(rec.pago4 || 0)));
+    const rem = (rec.remaining !== undefined && rec.remaining !== null && rec.remaining !== "")
+      ? Number(rec.remaining)
+      : Math.max(0, totalAmt - paidSum);
+    if (paidSum <= 0.01) return true;
+    if (totalAmt > 0) return rem > 0.01;
+    return rem > 0.01;
+  }
+
+  function shouldShowPaymentSection(brandName) {
+    const clean = String(brandName || "").trim();
+    if (!clean) return true;
+    const seatAssigned = isBrandSeatLocked(clean);
+    const needsPayment = hasPendingPaymentForBrand(clean);
+    if (seatAssigned && !needsPayment) return false;
+    return true;
+  }
+
+  function syncNavAndSessionAccess() {
+    const brand = loggedInBrandId || document.getElementById("payBrandInput")?.value.trim() || "";
+    const seatAssigned = isBrandSeatLocked(brand);
+    const showPay = shouldShowPaymentSection(brand);
+
+    const tabPay = document.getElementById("tabPayBtn");
+    const tabMap = document.getElementById("tabMapBtn");
+    const settledCard = document.getElementById("settledStandCard");
+    const payActiveContent = document.getElementById("paymentActiveContent");
+    const seats = getBrandAssignedSeats(brand);
+    const seatDesc = seats.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
+
+    if (tabPay) tabPay.style.display = showPay ? "inline-block" : "none";
+    if (tabMap) tabMap.style.display = seatAssigned ? "none" : "inline-block";
+
+    if (settledCard && payActiveContent) {
+      const isSettledWithSeat = seatAssigned && !showPay;
+      settledCard.classList.toggle("active", isSettledWithSeat);
+      payActiveContent.style.display = isSettledWithSeat ? "none" : "block";
+      if (isSettledWithSeat) {
+        document.getElementById("settledBrandName").textContent = brand;
+        document.getElementById("settledSeatInfo").textContent = seatDesc || "Asignado";
+      }
+    }
+
+    if (seatAssigned) {
+      stopHoldCountdown();
+      clearSelection();
+      if (document.getElementById("viewMap").classList.contains("active") && !showPay) {
+        document.getElementById("viewMap").classList.remove("active");
+        document.getElementById("viewPayment").classList.add("active");
+      }
+    }
+  }
+
   function syncSeatLockState() {
     const activeBrand = document.getElementById("payBrandInput").value.trim() || loggedInBrandId;
     const assignedSeats = getBrandAssignedSeats(activeBrand);
@@ -1406,11 +1479,17 @@
     const isSecondOrLaterPayment = getCompletedInstallmentLevel(rec) >= 1;
     const seatDesc = assignedSeats.map(s => `${s.zone} — ${s.label} (${s.id})`).join(", ");
 
+    if (isLocked) {
+      stopHoldCountdown();
+      clearSelection();
+    }
+
     const lockedBanner = document.getElementById("lockedSeatBanner");
     const lockedSeatText = document.getElementById("lockedSeatText");
     const setupFields = document.getElementById("standSetupFields");
     const mapLockedNotice = document.getElementById("mapLockedNotice");
     const mapLockedSeatLabel = document.getElementById("mapLockedSeatLabel");
+    const mapLockedNextStep = document.getElementById("mapLockedNextStep");
     const interactiveMapControls = document.getElementById("interactiveMapControls");
 
     if (lockedBanner) lockedBanner.classList.toggle("active", isLocked);
@@ -1418,10 +1497,21 @@
     if (setupFields) setupFields.style.display = (isLocked || isSecondOrLaterPayment) ? "none" : "block";
     if (mapLockedNotice) mapLockedNotice.classList.toggle("active", isLocked);
     if (mapLockedSeatLabel) mapLockedSeatLabel.textContent = seatDesc || "—";
+    if (mapLockedNextStep) {
+      mapLockedNextStep.innerHTML = hasPendingPaymentForBrand(activeBrand)
+        ? `Ve a <strong>1. Reportar Pago / Saldo</strong> para abonar tu deuda pendiente.`
+        : `Tu stand ya está solvente y confirmado.`;
+    }
     if (interactiveMapControls) interactiveMapControls.style.display = isLocked ? "none" : "block";
+
+    syncNavAndSessionAccess();
   }
 
   function startHoldCountdown(expiresAt) {
+    if (isBrandSeatLocked(loggedInBrandId)) {
+      stopHoldCountdown();
+      return;
+    }
     myHoldExpiresAt = Number(expiresAt || 0);
     if (holdCountdownInterval) clearInterval(holdCountdownInterval);
     const banner = document.getElementById("holdTimerBanner");
@@ -1430,6 +1520,10 @@
       return;
     }
     const tick = () => {
+      if (isBrandSeatLocked(loggedInBrandId)) {
+        stopHoldCountdown();
+        return;
+      }
       const remMs = myHoldExpiresAt - Date.now();
       if (remMs <= 0) {
         clearInterval(holdCountdownInterval);
@@ -2418,6 +2512,8 @@
   function logoutBrandSession() {
     loggedInBrandId = ""; paymentVerified = false; customAmountOverride = null; stopHoldCountdown();
     syncAvailableInstallmentOptions(null);
+    document.getElementById("settledStandCard").classList.remove("active");
+    document.getElementById("paymentActiveContent").style.display = "block";
     document.getElementById("brandStatusBanner").classList.remove("active");
     document.getElementById("lockedSeatBanner").classList.remove("active");
     document.getElementById("sessionBar").classList.remove("active");
@@ -2594,18 +2690,27 @@
 
   function switchView(viewName) {
     if (!loggedInBrandId) { logoutBrandSession(); return; }
-    if (viewName === "map" && !paymentVerified && !hasExistingSeatEligibility() && !isBrandSeatLocked(loggedInBrandId)) {
-      alert(getMissingRequirementMessage());
-      updatePaymentGate();
-      return;
+    syncSeatLockState();
+
+    if (viewName === "payment" && !shouldShowPaymentSection(loggedInBrandId)) {
+      viewName = "payment";
     }
+    if (viewName === "map") {
+      if (isBrandSeatLocked(loggedInBrandId)) {
+        viewName = "payment";
+      } else if (!paymentVerified && !hasExistingSeatEligibility()) {
+        alert(getMissingRequirementMessage());
+        updatePaymentGate();
+        return;
+      }
+    }
+
     document.getElementById("viewLogin").classList.remove("active");
     document.getElementById("viewStaff").classList.remove("active");
     document.getElementById("viewMap").classList.toggle("active", viewName === "map");
     document.getElementById("viewPayment").classList.toggle("active", viewName === "payment");
     document.getElementById("tabMapBtn").classList.toggle("active", viewName === "map");
     document.getElementById("tabPayBtn").classList.toggle("active", viewName === "payment");
-    syncSeatLockState();
     applyCroquisToViews();
     if (viewName === "payment") { renderDemoTent(); updatePaymentSummary(); updatePaymentGate(); updateBrandStatusBanner(); }
     else { syncActiveZoneWithStandType(); renderMap(); updateSelectionUI(); updatePaymentGate(); refreshRemoteState(); }
@@ -2740,6 +2845,16 @@
           .then(r => r.json())
           .then(json => {
             if (json && json.ok) {
+              if (Array.isArray(json.stands)) {
+                json.stands.forEach(s => {
+                  if (s && s.id) {
+                    standsStatus[s.id] = {
+                      ...(standsStatus[s.id] || {}),
+                      ...s
+                    };
+                  }
+                });
+              }
               if (json.holds) activeHolds = json.holds;
               if (Array.isArray(json.brands)) staffBrandsCache = json.brands;
               if (json.brandPayment && json.brandPayment.brand) {
@@ -2784,6 +2899,7 @@
   }
 
   function sendHoldInBackground(code, brand, rollbackFn) {
+    if (isBrandSeatLocked(loggedInBrandId)) return;
     if (!APPS_SCRIPT_WEB_APP_URL.startsWith("http") || !code) return;
     const localExp = Date.now() + 600000;
     activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: localExp };
@@ -2800,7 +2916,7 @@
           if (typeof rollbackFn === "function") rollbackFn();
           refreshRemoteState();
           alert(data.message || "Otro stand eligió ese puesto un segundo antes.");
-        } else if (data.expiresAt) {
+        } else if (data.expiresAt && !isBrandSeatLocked(loggedInBrandId)) {
           activeHolds[code] = { sessionId: SESSION_ID, brand, expiresAt: data.expiresAt };
           startHoldCountdown(data.expiresAt);
         }
