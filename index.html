@@ -94,6 +94,38 @@
       max-height: 170px; width: 100%; object-fit: contain; border-radius: 8px;
       border: 1px solid var(--border); background: #121417; display: none;
     }
+
+    .tent-editor-panel {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .tent-editor-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .tent-editor-layout {
+      display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: start;
+    }
+    @media (max-width: 820px) { .tent-editor-layout { grid-template-columns: 1fr; } }
+    .tent-editor-preview-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .tent-editor-preview-caption {
+      font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 8px; line-height: 1.4;
+    }
+    .booth-btn.editor-toggleable {
+      cursor: pointer;
+    }
+    .booth-btn.editor-toggleable.disabled-slot {
+      background: #222731; color: #9ca3af; border: 2px dashed #4b5563; cursor: pointer;
+    }
+    .booth-btn.editor-toggleable.disabled-slot:hover {
+      border-color: #60a5fa; color: #e5e7eb;
+    }
+    .booth-btn.editor-toggleable.free:hover {
+      outline: 2px solid #fde68a;
+    }
+
     .legend { display: flex; gap: 14px; justify-content: center; margin: 10px 0 14px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
     .legend span { display: flex; align-items: center; gap: 6px; }
     .dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
@@ -119,7 +151,7 @@
       aspect-ratio: 1 / 1; border: none; border-radius: 8px; font-weight: 700;
       font-size: 0.74rem; color: #fff; cursor: pointer; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 4px; text-align: center; overflow: hidden;
-      transition: transform 0.06s ease, background-color 0.1s ease;
+      transition: transform 0.06s ease, background-color 0.1s ease, border-color 0.1s ease;
     }
     .booth-btn:active:not(:disabled) { transform: scale(0.96); }
     .booth-btn.free { background: var(--free); }
@@ -652,11 +684,11 @@
         </div>
       </div>
 
-      <div id="staffTentConfigPanel" style="background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:16px;">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+      <div id="staffTentConfigPanel" class="tent-editor-panel">
+        <div class="tent-editor-header">
           <div>
-            <h2 style="margin:0; border:none; padding:0;">Configurar Tamaño y Casillas de Toldos</h2>
-            <small style="color:var(--muted);">Elige el toldo, cuántas columnas/casillas tendrá y cuáles puestos habilitar. Las casillas nuevas se crean solas en Google Sheets.</small>
+            <h2 style="margin:0; border:none; padding:0;">Editor Visual de Toldos y Casillas</h2>
+            <small style="color:var(--muted);">Toca cualquier casilla del mapa de la izquierda para habilitarla o bloquearla en vivo, ajusta columnas o total de casillas y guarda.</small>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <label for="staffTentZoneSelect" style="font-size:0.85rem; color:#e5e7eb;">Toldo:</label>
@@ -673,29 +705,41 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:12px;">
-          <div>
-            <label for="staffTentColsInput" style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Columnas (2 a 4)</label>
-            <input id="staffTentColsInput" type="number" min="2" max="4" value="3" onchange="rebuildTentSlotCheckboxes()" style="width:100%; padding:7px 9px; border-radius:8px; background:var(--bg); color:#fff; border:1px solid var(--border);">
+        <div class="tent-editor-layout">
+          <div class="tent-editor-preview-box">
+            <div style="font-size:0.8rem; font-weight:700; color:#93c5fd; text-align:center; margin-bottom:6px;">
+              Vista previa interactiva (clic para activar/bloquear)
+            </div>
+            <div id="staffTentEditorLiveMap"></div>
+            <div class="tent-editor-preview-caption" id="staffTentEditorSummaryText"></div>
           </div>
-          <div>
-            <label for="staffTentSlotCountInput" style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Total de casillas (1 a 12)</label>
-            <input id="staffTentSlotCountInput" type="number" min="1" max="12" value="8" onchange="rebuildTentSlotCheckboxes()" style="width:100%; padding:7px 9px; border-radius:8px; background:var(--bg); color:#fff; border:1px solid var(--border);">
-          </div>
-          <div style="display:flex; align-items:flex-end; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn-mini-move" onclick="presetOnlyFront3Slots()">Solo 3 al frente</button>
-            <button type="button" class="btn-mini-success" onclick="presetAllSlotsEnabled()">Habilitar todas</button>
-          </div>
-        </div>
 
-        <div style="margin-bottom:12px;">
-          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">Casillas habilitadas (marca las disponibles y desmarca las bloqueadas):</div>
-          <div id="staffTentSlotsChecklist" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); gap:6px;"></div>
-        </div>
+          <div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label for="staffTentColsInput" style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Columnas (2 a 4)</label>
+                <input id="staffTentColsInput" type="number" min="2" max="4" value="3" onchange="handleTentDraftSettingsChange()" style="width:100%; padding:7px 9px; border-radius:8px; background:var(--bg); color:#fff; border:1px solid var(--border);">
+              </div>
+              <div>
+                <label for="staffTentSlotCountInput" style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Total de casillas (1 a 12)</label>
+                <input id="staffTentSlotCountInput" type="number" min="1" max="12" value="8" onchange="handleTentDraftSettingsChange()" style="width:100%; padding:7px 9px; border-radius:8px; background:var(--bg); color:#fff; border:1px solid var(--border);">
+              </div>
+            </div>
 
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="saveTentConfigBtn" class="btn-primary-action" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="saveTentConfigFromStaff()">Guardar configuración de toldo</button>
-          <span id="staffTentConfigStatus" style="font-size:0.8rem; color:#93c5fd;"></span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <button type="button" class="btn-mini-move" onclick="presetOnlyFront3Slots()">Solo 3 al frente</button>
+              <button type="button" class="btn-mini-success" onclick="presetAllSlotsEnabled()">Habilitar todas</button>
+              <button type="button" class="btn-secondary" style="padding:5px 10px; font-size:0.75rem;" onclick="resetDraftFromSavedTent()">Revertir cambios</button>
+            </div>
+
+            <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">Estado de casillas (también puedes marcar/desmarcar aquí):</div>
+            <div id="staffTentSlotsChecklist" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); gap:6px; margin-bottom:14px;"></div>
+
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="saveTentConfigBtn" class="btn-primary-action" style="width:auto; padding:8px 16px; font-size:0.88rem;" onclick="saveTentConfigFromStaff()">Guardar configuración de toldo</button>
+              <span id="staffTentConfigStatus" style="font-size:0.8rem; color:#93c5fd;"></span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -844,6 +888,7 @@
   let chosenStandSummary = { brand: "", place: "Por elegir en el siguiente paso", pkg: "Basico + No", standType: "Basico", furniture: "No" };
   let myHoldExpiresAt = 0, holdCountdownInterval = null;
   let tentConfigsCache = {};
+  let draftTentConfig = { zone: "COM", cols: 3, slotCount: 8, enabledSlots: [1, 2, 3, 4, 5, 6, 8] };
 
   function loadLocalJson(key, fallback) {
     try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
@@ -894,23 +939,76 @@
   function loadTentConfigIntoEditor() {
     const zoneEl = document.getElementById("staffTentZoneSelect");
     if (!zoneEl) return;
-    const cfg = getEffectiveTentConfig(zoneEl.value);
-    document.getElementById("staffTentColsInput").value = cfg.cols;
-    document.getElementById("staffTentSlotCountInput").value = cfg.slotCount;
-    rebuildTentSlotCheckboxes(cfg.enabledSlots);
+    const zoneId = zoneEl.value;
+    const cfg = getEffectiveTentConfig(zoneId);
+    draftTentConfig = {
+      zone: zoneId,
+      cols: cfg.cols,
+      slotCount: cfg.slotCount,
+      enabledSlots: [...cfg.enabledSlots]
+    };
+    document.getElementById("staffTentColsInput").value = draftTentConfig.cols;
+    document.getElementById("staffTentSlotCountInput").value = draftTentConfig.slotCount;
+    rebuildTentSlotCheckboxes(draftTentConfig.enabledSlots);
+    renderStaffTentEditorLiveMap();
+  }
+
+  function resetDraftFromSavedTent() {
+    loadTentConfigIntoEditor();
+    const statusEl = document.getElementById("staffTentConfigStatus");
+    if (statusEl) statusEl.textContent = "Cambios sin guardar revertidos.";
+  }
+
+  function handleTentDraftSettingsChange() {
+    const zoneId = document.getElementById("staffTentZoneSelect").value;
+    const cols = Math.min(4, Math.max(2, Number(document.getElementById("staffTentColsInput").value || 3)));
+    const slotCount = Math.min(12, Math.max(1, Number(document.getElementById("staffTentSlotCountInput").value || 8)));
+    document.getElementById("staffTentColsInput").value = cols;
+    document.getElementById("staffTentSlotCountInput").value = slotCount;
+
+    const prevEnabled = new Set(draftTentConfig.enabledSlots || []);
+    const nextEnabled = [];
+    for (let s = 1; s <= slotCount; s++) {
+      if (prevEnabled.has(s)) nextEnabled.push(s);
+    }
+
+    draftTentConfig = { zone: zoneId, cols, slotCount, enabledSlots: nextEnabled };
+    rebuildTentSlotCheckboxes(nextEnabled);
+    renderStaffTentEditorLiveMap();
+  }
+
+  function toggleDraftSlotInEditor(slotNum) {
+    const zoneId = draftTentConfig.zone;
+    const zoneObj = ZONES.find(z => z.id === zoneId);
+    ensureLocalSlotsForZone(zoneId, zoneObj ? zoneObj.name : zoneId, draftTentConfig.slotCount);
+
+    const code = `${zoneId}-${slotNum}`;
+    const st = getStandRecordByCode(code);
+    const idx = draftTentConfig.enabledSlots.indexOf(slotNum);
+    const currentlyEnabled = idx !== -1;
+
+    if (currentlyEnabled && isTaken(st.status)) {
+      alert(`El puesto ${code} está ocupado por "${st.brand || "un stand"}". Libéralo o muévelo antes de deshabilitarlo.`);
+      return;
+    }
+
+    if (currentlyEnabled) {
+      draftTentConfig.enabledSlots.splice(idx, 1);
+    } else {
+      draftTentConfig.enabledSlots.push(slotNum);
+      draftTentConfig.enabledSlots.sort((a, b) => a - b);
+    }
+
+    rebuildTentSlotCheckboxes(draftTentConfig.enabledSlots);
+    renderStaffTentEditorLiveMap();
   }
 
   function rebuildTentSlotCheckboxes(customEnabled) {
-    const countEl = document.getElementById("staffTentSlotCountInput");
     const listEl = document.getElementById("staffTentSlotsChecklist");
-    if (!countEl || !listEl) return;
+    if (!listEl) return;
 
-    const slotCount = Math.min(12, Math.max(1, Number(countEl.value || 8)));
-    countEl.value = slotCount;
-
-    const checkedSet = Array.isArray(customEnabled)
-      ? new Set(customEnabled.map(Number))
-      : new Set(Array.from(listEl.querySelectorAll("input[type='checkbox']:checked")).map(cb => Number(cb.value)));
+    const slotCount = draftTentConfig.slotCount;
+    const checkedSet = new Set(Array.isArray(customEnabled) ? customEnabled.map(Number) : draftTentConfig.enabledSlots);
 
     listEl.innerHTML = "";
     for (let s = 1; s <= slotCount; s++) {
@@ -919,28 +1017,113 @@
       const row = document.createElement("label");
       row.style.cssText = "display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:8px; background:var(--bg); border:1px solid var(--border); font-size:0.78rem; color:#e5e7eb; cursor:pointer;";
       row.innerHTML = `<input type="checkbox" value="${s}" ${checkedAttr}> <span>${s}. ${labelText}</span>`;
+      const cb = row.querySelector("input");
+      cb.onchange = () => {
+        if (cb.checked) {
+          if (!draftTentConfig.enabledSlots.includes(s)) {
+            draftTentConfig.enabledSlots.push(s);
+            draftTentConfig.enabledSlots.sort((a, b) => a - b);
+          }
+        } else {
+          const code = `${draftTentConfig.zone}-${s}`;
+          const st = getStandRecordByCode(code);
+          if (isTaken(st.status)) {
+            cb.checked = true;
+            alert(`El puesto ${code} está ocupado por "${st.brand || "un stand"}". Libéralo o muévelo antes de deshabilitarlo.`);
+            return;
+          }
+          draftTentConfig.enabledSlots = draftTentConfig.enabledSlots.filter(n => n !== s);
+        }
+        renderStaffTentEditorLiveMap();
+      };
       listEl.appendChild(row);
+    }
+  }
+
+  function renderStaffTentEditorLiveMap() {
+    const wrap = document.getElementById("staffTentEditorLiveMap");
+    const summaryEl = document.getElementById("staffTentEditorSummaryText");
+    if (!wrap) return;
+
+    const zoneId = draftTentConfig.zone;
+    const zoneObj = ZONES.find(z => z.id === zoneId);
+    const zoneName = zoneObj ? zoneObj.name : zoneId;
+    ensureLocalSlotsForZone(zoneId, zoneName, draftTentConfig.slotCount);
+
+    const enabledSet = new Set(draftTentConfig.enabledSlots);
+    const box = document.createElement("div");
+    box.className = "tent-box mini-preview";
+    box.style.marginBottom = "0";
+
+    const grid = document.createElement("div");
+    grid.className = "tent-grid";
+    grid.style.gridTemplateColumns = `repeat(${draftTentConfig.cols}, 1fr)`;
+
+    const items = (draftTentConfig.cols === 3 && draftTentConfig.slotCount === 8)
+      ? [1, 2, 3, 4, "CENTER", 5, 6, 7, 8]
+      : Array.from({ length: draftTentConfig.slotCount }, (_, i) => i + 1);
+
+    items.forEach(item => {
+      if (item === "CENTER") {
+        const ctr = document.createElement("div");
+        ctr.className = "tent-center";
+        ctr.textContent = zoneName;
+        grid.appendChild(ctr);
+        return;
+      }
+
+      const code = `${zoneId}-${item}`;
+      const st = getStandRecordByCode(code);
+      const taken = isTaken(st.status);
+      const isEnabled = enabledSet.has(item);
+      const posName = POS_NAMES[item] || `Puesto ${item}`;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "booth-btn editor-toggleable " + (!isEnabled ? "disabled-slot" : (taken ? "occupied" : "free"));
+      if (taken && isEnabled) {
+        btn.innerHTML = `<span class="booth-brand-name">${escapeHtml(st.brand || "Apartado")}</span><small class="half-tag">${posName}</small>`;
+      } else if (isEnabled) {
+        btn.innerHTML = `<span>${posName}</span><small class="half-tag">Habilitado</small>`;
+      } else {
+        btn.innerHTML = `<span>${posName}</span><small class="half-tag">Bloqueado</small>`;
+      }
+      btn.onclick = () => toggleDraftSlotInEditor(item);
+      grid.appendChild(btn);
+    });
+
+    box.appendChild(grid);
+    wrap.innerHTML = "";
+    wrap.appendChild(box);
+
+    if (summaryEl) {
+      summaryEl.textContent = `${zoneName}: ${draftTentConfig.enabledSlots.length} de ${draftTentConfig.slotCount} casillas habilitadas · ${draftTentConfig.cols} columnas.`;
     }
   }
 
   function presetOnlyFront3Slots() {
     const countEl = document.getElementById("staffTentSlotCountInput");
-    if (Number(countEl.value) < 3) countEl.value = 3;
-    rebuildTentSlotCheckboxes([1, 2, 3]);
+    if (Number(countEl.value) < 3) {
+      countEl.value = 3;
+      draftTentConfig.slotCount = 3;
+    }
+    draftTentConfig.enabledSlots = [1, 2, 3].filter(n => n <= draftTentConfig.slotCount);
+    rebuildTentSlotCheckboxes(draftTentConfig.enabledSlots);
+    renderStaffTentEditorLiveMap();
   }
 
   function presetAllSlotsEnabled() {
-    const countEl = document.getElementById("staffTentSlotCountInput");
-    const slotCount = Math.min(12, Math.max(1, Number(countEl.value || 8)));
-    rebuildTentSlotCheckboxes(Array.from({ length: slotCount }, (_, i) => i + 1));
+    const slotCount = draftTentConfig.slotCount;
+    draftTentConfig.enabledSlots = Array.from({ length: slotCount }, (_, i) => i + 1);
+    rebuildTentSlotCheckboxes(draftTentConfig.enabledSlots);
+    renderStaffTentEditorLiveMap();
   }
 
   async function saveTentConfigFromStaff() {
-    const zone = document.getElementById("staffTentZoneSelect").value;
-    const cols = Math.min(4, Math.max(2, Number(document.getElementById("staffTentColsInput").value || 3)));
-    const slotCount = Math.min(12, Math.max(1, Number(document.getElementById("staffTentSlotCountInput").value || 8)));
-    const enabledSlots = Array.from(document.querySelectorAll("#staffTentSlotsChecklist input[type='checkbox']:checked"))
-      .map(cb => Number(cb.value)).filter(n => n >= 1 && n <= slotCount);
+    const zone = draftTentConfig.zone;
+    const cols = Math.min(4, Math.max(2, Number(draftTentConfig.cols || 3)));
+    const slotCount = Math.min(12, Math.max(1, Number(draftTentConfig.slotCount || 8)));
+    const enabledSlots = [...draftTentConfig.enabledSlots].filter(n => n >= 1 && n <= slotCount);
 
     const statusEl = document.getElementById("staffTentConfigStatus");
     const btnEl = document.getElementById("saveTentConfigBtn");
@@ -970,7 +1153,8 @@
 
       renderMap();
       renderStaffFullZoneMap();
-      statusEl.textContent = `Guardado (${zone}: ${slotCount} casillas, ${cols} col.).`;
+      renderStaffTentEditorLiveMap();
+      statusEl.textContent = `Guardado (${zone}: ${enabledSlots.length}/${slotCount} habilitadas, ${cols} col.).`;
     } catch (err) {
       statusEl.textContent = "Error: " + (err.message || "Revisa la conexión");
     } finally {
